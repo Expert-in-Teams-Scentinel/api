@@ -31,22 +31,22 @@ def seed_database(db: Session) -> None:
         meta={"location": "ceiling_center"},
     )
     sensor2 = Sensor(
-        name="Room 101 Diaper Clip A",
-        kind="diaper_clip",
+        name="Room 101 Secondary Sensor",
+        kind="secondary_sensor",
         room_id=room1.id,
         meta={"device_model": "ClipSense v2"},
     )
     sensor3 = Sensor(
-        name="Room 101 Diaper Clip B",
-        kind="diaper_clip",
-        room_id=room1.id,
-        meta={"device_model": "ClipSense v2"},
-    )
-    sensor4 = Sensor(
         name="Room 102 E-Nose",
         kind="room_enose",
         room_id=room2.id,
         meta={"location": "ceiling_center"},
+    )
+    sensor4 = Sensor(
+        name="Room 102 Secondary Sensor",
+        kind="secondary_sensor",
+        room_id=room2.id,
+        meta={"device_model": "ClipSense v2"},
     )
     db.add_all([sensor1, sensor2, sensor3, sensor4])
     db.flush()

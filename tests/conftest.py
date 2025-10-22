@@ -94,12 +94,12 @@ def sample_enose_sensor(db, sample_room):
 
 @pytest.fixture
 def sample_clip_sensor(db, sample_room):
-    """Create a sample diaper clip sensor."""
+    """Create a sample secondary sensor."""
     from src.models import Sensor
 
     sensor = Sensor(
-        name="Test Diaper Clip",
-        kind="diaper_clip",
+        name="Test Secondary Sensor",
+        kind="secondary_sensor",
         room_id=sample_room.id,
         meta={"model": "ClipSense"},
     )

@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 
 class Sensor(Base):
-    """Sensor model - room e-nose or diaper clip sensor."""
+    """Sensor model - room e-nose or secondary sensor."""
 
     __tablename__ = "sensors"
 
@@ -19,7 +19,7 @@ class Sensor(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     kind: Mapped[str] = mapped_column(
         String(50), nullable=False
-    )  # "room_enose" or "diaper_clip"
+    )  # "room_enose" or "secondary_sensor"
     room_id: Mapped[Optional[int]] = mapped_column(
         ForeignKey("rooms.id"), nullable=True
     )
