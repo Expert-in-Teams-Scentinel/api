@@ -19,6 +19,9 @@ jobs:
           script: |
             cd ~/scentinel/api
 
+            # Configure git to use the correct SSH key
+            export GIT_SSH_COMMAND="ssh -i ~/.ssh/github_vps -o StrictHostKeyChecking=no"
+
             # Fetch and reset to latest
             git fetch origin
             git reset --hard origin/main
