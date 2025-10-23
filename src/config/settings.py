@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 
 from pydantic import Field
@@ -31,7 +32,10 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        """Construct database URL from components."""
+        """Construct database URL from components or use DATABASE_URL env var."""
+        database_url_env = os.getenv("DATABASE_URL")
+        if database_url_env:
+            return database_url_env
         return f"postgresql://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/{self.db_name}"
 
     def get_cors_origins_list(self) -> list[str]:
