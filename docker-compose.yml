@@ -47,7 +47,7 @@ services:
       - DB_PORT=5432
       - DB_NAME=scentinel_db
       - APP_PORT=8000
-      - CORS_ORIGINS=https:/scentinel.site,https://api.scentinel.site
+      - CORS_ORIGINS=https://scentinel.site,https://api.scentinel.site,http://localhost:5173
     depends_on:
       postgres:
         condition: service_healthy
