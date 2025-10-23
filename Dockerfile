@@ -9,5 +9,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy entire project
 COPY . .
 
-# Run FastAPI from src directory
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Set working directory to src so imports work
+WORKDIR /app/src
+
+# Run FastAPI (now we're in src, so just use main:app)
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
