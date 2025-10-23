@@ -28,7 +28,7 @@ def ingest_reading(
         db=db,
         sensor_id=reading_data.sensor_id,
         ts=reading_data.ts,
-        metrics=reading_data.metrics,
+        metrics=reading_data.metrics.model_dump(),
     )
     return ReadingResponse.model_validate(reading)
 
@@ -41,7 +41,7 @@ def ingest_bulk_readings(
 ) -> BulkReadingResponse:
     """Ingest multiple sensor readings."""
     readings = [
-        {"sensor_id": r.sensor_id, "ts": r.ts, "metrics": r.metrics}
+        {"sensor_id": r.sensor_id, "ts": r.ts, "metrics": r.metrics.model_dump()}
         for r in bulk_data.readings
     ]
     count = bulk_create_readings(db, readings)

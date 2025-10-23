@@ -56,40 +56,61 @@ def seed_database(db: Session) -> None:
         sensor_id=sensor1.id,
         ts="2025-10-22T10:00:00Z",
         metrics={
-            "tvoc_ppb": 250,
-            "eco2_ppm": 600,
-            "h2s_ppb": 5,
-            "nh3_ppb": 10,
-            "temp_c": 22.0,
-            "rh_pct": 45.0,
+            "data1": 250,
+            "data2": 600,
+            "data3": 800,
+            "data4": 1200,
+            "data5": 900,
+            "action": 0,
         },
     )
     reading2 = Reading(
         sensor_id=sensor2.id,
         ts="2025-10-22T10:00:00Z",
-        metrics={"wetness_pct": 15, "battery_pct": 90, "rssi_dBm": -50},
+        metrics={
+            "data1": 150,
+            "data2": 500,
+            "data3": 700,
+            "data4": 1100,
+            "data5": 800,
+            "action": 1,
+        },
     )
     reading3 = Reading(
         sensor_id=sensor1.id,
         ts="2025-10-22T10:05:00Z",
         metrics={
-            "tvoc_ppb": 280,
-            "eco2_ppm": 620,
-            "h2s_ppb": 6,
-            "nh3_ppb": 12,
-            "temp_c": 22.2,
-            "rh_pct": 46.0,
+            "data1": 280,
+            "data2": 620,
+            "data3": 820,
+            "data4": 1220,
+            "data5": 920,
+            "action": 2,
         },
     )
     reading4 = Reading(
         sensor_id=sensor2.id,
         ts="2025-10-22T10:05:00Z",
-        metrics={"wetness_pct": 18, "battery_pct": 89, "rssi_dBm": -52},
+        metrics={
+            "data1": 180,
+            "data2": 520,
+            "data3": 720,
+            "data4": 1120,
+            "data5": 820,
+            "action": 1,
+        },
     )
     reading5 = Reading(
         sensor_id=sensor3.id,
         ts="2025-10-22T10:05:00Z",
-        metrics={"wetness_pct": 12, "battery_pct": 92, "rssi_dBm": -48},
+        metrics={
+            "data1": 120,
+            "data2": 480,
+            "data3": 680,
+            "data4": 1080,
+            "data5": 780,
+            "action": 0,
+        },
     )
     db.add_all([reading1, reading2, reading3, reading4, reading5])
 
