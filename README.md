@@ -4,8 +4,6 @@ FastAPI backend for Scentinel
 
 ## Setup
 
-Copy the environment file:
-
 ```bash
 cp .env.example .env
 docker compose up --detach --build
