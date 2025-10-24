@@ -1,39 +1,16 @@
 services:
-  traefik:
-    image: traefik:v2.10
-    container_name: traefik
-    restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      - CF_API_EMAIL=${CF_API_EMAIL}
-      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./traefik.yml:/traefik.yml:ro
-      - ./acme.json:/acme.json
-    command:
-      - /bin/sh
-      - -c
-      - |
-        chmod 600 /acme.json
-        /entrypoint.sh traefik
-    networks:
-      - web
-
   postgres:
     image: postgres:16-alpine
     container_name: scentinel-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: scentinel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: scentinel_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}" ]
+      test: ["CMD-SHELL", "pg_isready -U scentinel -d scentinel_db"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -44,29 +21,23 @@ services:
     build: .
     container_name: scentinel-api
     restart: unless-stopped
+    ports:
+      - "8000:8000"
     environment:
-      - DB_USER=${DB_USER}
-      - DB_PASSWORD=${DB_PASSWORD}
-      - DB_HOST=${DB_HOST}
-      - DB_PORT=${DB_PORT}
-      - DB_NAME=${DB_NAME}
-      - APP_PORT=${APP_PORT}
-      - CORS_ORIGINS=${CORS_ORIGINS}
+      - DB_USER=scentinel
+      - DB_PASSWORD=${POSTGRES_PASSWORD}
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=scentinel_db
+      - APP_PORT=8000
     depends_on:
       postgres:
         condition: service_healthy
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.fastapi.rule=Host(`api.scentinel.site`)"
-      - "traefik.http.routers.fastapi.entrypoints=websecure"
-      - "traefik.http.routers.fastapi.tls.certresolver=cloudflare"
-      - "traefik.http.services.fastapi.loadbalancer.server.port=8000"
     networks:
       - web
 
 volumes:
   postgres_data:
-
 
 networks:
   web:
