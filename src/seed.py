@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from models.reading import Reading
 from models.room import Room
 from models.sensor import Sensor
+import random
+from datetime import datetime, timedelta
 
 
 def seed_database(db: Session) -> None:
@@ -17,101 +19,77 @@ def seed_database(db: Session) -> None:
     if existing_rooms:
         return  # Already seeded
 
-    # Create rooms
-    room1 = Room(name="Room 101")
-    room2 = Room(name="Room 102")
-    db.add_all([room1, room2])
+    # Create 7 rooms total
+    rooms = [
+        Room(name="Room 101"),
+        Room(name="Room 102"),
+        Room(name="Room 103"),
+        Room(name="Room 104"),
+        Room(name="Room 105"),
+        Room(name="Room 106"),
+        Room(name="Room 107"),
+    ]
+    db.add_all(rooms)
     db.flush()
 
-    # Create sensors
-    sensor1 = Sensor(
-        name="Room 101 E-Nose",
-        kind="room_enose",
-        room_id=room1.id,
-        meta={"location": "ceiling_center"},
-    )
-    sensor2 = Sensor(
-        name="Room 101 Secondary Sensor",
-        kind="secondary_sensor",
-        room_id=room1.id,
-        meta={"device_model": "ClipSense v2"},
-    )
-    sensor3 = Sensor(
-        name="Room 102 E-Nose",
-        kind="room_enose",
-        room_id=room2.id,
-        meta={"location": "ceiling_center"},
-    )
-    sensor4 = Sensor(
-        name="Room 102 Secondary Sensor",
-        kind="secondary_sensor",
-        room_id=room2.id,
-        meta={"device_model": "ClipSense v2"},
-    )
-    db.add_all([sensor1, sensor2, sensor3, sensor4])
+    # Create sensors for each room (2 per room)
+    sensors = []
+    for room in rooms:
+        sensors.append(
+            Sensor(
+                name=f"{room.name} E-Nose",
+                kind="room_enose",
+                room_id=room.id,
+                meta={"location": "ceiling_center"},
+            )
+        )
+        sensors.append(
+            Sensor(
+                name=f"{room.name} Secondary Sensor",
+                kind="secondary_sensor",
+                room_id=room.id,
+                meta={"device_model": "ClipSense v2"},
+            )
+        )
+    db.add_all(sensors)
     db.flush()
 
-    # Create sample readings
-    reading1 = Reading(
-        sensor_id=sensor1.id,
-        ts="2025-10-22T10:00:00Z",
-        metrics={
-            "data1": 250,
-            "data2": 600,
-            "data3": 800,
-            "data4": 1200,
-            "data5": 900,
-            "action": 0,
-        },
-    )
-    reading2 = Reading(
-        sensor_id=sensor2.id,
-        ts="2025-10-22T10:00:00Z",
-        metrics={
-            "data1": 150,
-            "data2": 500,
-            "data3": 700,
-            "data4": 1100,
-            "data5": 800,
-            "action": 1,
-        },
-    )
-    reading3 = Reading(
-        sensor_id=sensor1.id,
-        ts="2025-10-22T10:05:00Z",
-        metrics={
-            "data1": 280,
-            "data2": 620,
-            "data3": 820,
-            "data4": 1220,
-            "data5": 920,
-            "action": 2,
-        },
-    )
-    reading4 = Reading(
-        sensor_id=sensor2.id,
-        ts="2025-10-22T10:05:00Z",
-        metrics={
-            "data1": 180,
-            "data2": 520,
-            "data3": 720,
-            "data4": 1120,
-            "data5": 820,
-            "action": 1,
-        },
-    )
-    reading5 = Reading(
-        sensor_id=sensor3.id,
-        ts="2025-10-22T10:05:00Z",
-        metrics={
-            "data1": 120,
-            "data2": 480,
-            "data3": 680,
-            "data4": 1080,
-            "data5": 780,
-            "action": 0,
-        },
-    )
-    db.add_all([reading1, reading2, reading3, reading4, reading5])
-
+    # Create readings spread over 3 hours with varying values
+    
+    readings = []
+    base_time = datetime(2025, 10, 22, 10, 0, 0)
+    
+    for sensor in sensors:
+        num_readings = random.randint(5, 10)
+        base_values = {
+            "data1": random.randint(50, 300),
+            "data2": random.randint(400, 700),
+            "data3": random.randint(600, 900),
+            "data4": random.randint(1000, 1500),
+            "data5": random.randint(700, 1000),
+        }
+        
+        for i in range(num_readings):
+            time_offset = timedelta(minutes=random.randint(0, 180))
+            timestamp = (base_time + time_offset).isoformat() + "Z"
+            
+            # Add variation to base values
+            metrics = {
+                "data1": base_values["data1"] + random.randint(-50, 100),
+                "data2": base_values["data2"] + random.randint(-100, 150),
+                "data3": base_values["data3"] + random.randint(-150, 200),
+                "data4": base_values["data4"] + random.randint(-200, 300),
+                "data5": base_values["data5"] + random.randint(-100, 150),
+                "action": random.randint(0, 2),
+            }
+            
+            readings.append(
+                Reading(
+                    sensor_id=sensor.id,
+                    ts=timestamp,
+                    metrics=metrics,
+                )
+            )
+    
+    db.add_all(readings)
     db.commit()
