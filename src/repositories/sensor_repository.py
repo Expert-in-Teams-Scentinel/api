@@ -25,3 +25,9 @@ def get_sensor(db: Session, sensor_id: int) -> Optional[Sensor]:
     """Get a sensor by ID."""
     stmt = select(Sensor).where(Sensor.id == sensor_id)
     return db.execute(stmt).scalar_one_or_none()
+
+
+def get_all_sensors(db: Session) -> list[Sensor]:
+    """Get all sensors."""
+    stmt = select(Sensor)
+    return list(db.execute(stmt).scalars().all())

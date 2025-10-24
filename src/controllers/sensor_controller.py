@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from db.database import get_db
 from repositories.sensor_repository import create_sensor, get_sensor
 from schemas.sensor_schema import SensorResponse, SensorSchema
+from repositories.sensor_repository import get_all_sensors
 
 router = APIRouter(prefix="/sensors", tags=["sensors"])
 
@@ -33,3 +34,11 @@ def get_sensor_detail(sensor_id: int, db: Session = Depends(get_db)) -> SensorRe
             detail=f"Sensor {sensor_id} not found",
         )
     return SensorResponse.model_validate(sensor)
+
+
+@router.get("", response_model=list[SensorResponse])
+def get_all_sensors(db: Session = Depends(get_db)) -> list[SensorResponse]:
+    """Get all sensors."""
+    
+    sensors = get_all_sensors(db)
+    return [SensorResponse.model_validate(sensor) for sensor in sensors]
