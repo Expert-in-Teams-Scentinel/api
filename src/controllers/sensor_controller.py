@@ -37,7 +37,7 @@ def get_sensor_detail(sensor_id: int, db: Session = Depends(get_db)) -> SensorRe
 
 
 @router.get("", response_model=list[SensorResponse])
-def get_all_sensors(db: Session = Depends(get_db)) -> list[SensorResponse]:
+def list_sensors(db: Session = Depends(get_db)) -> list[SensorResponse]:
     """Get all sensors."""
     
     sensors = get_all_sensors(db)
