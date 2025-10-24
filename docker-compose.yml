@@ -30,6 +30,7 @@ services:
       - DB_PORT=5432
       - DB_NAME=scentinel_db
       - APP_PORT=8000
+      - CORS_ORIGINS=*
     depends_on:
       postgres:
         condition: service_healthy
