@@ -1,19 +1,27 @@
 services:
   traefik:
-      image: traefik:v2.10
-      container_name: traefik
-      restart: unless-stopped
-      ports:
-        - "80:80"
-        - "443:443"
-      volumes:
-        - /var/run/docker.sock:/var/run/docker.sock:ro
-      command: 
-        - "--providers.docker=true" 
-        - "--providers.docker.exposedbydefault=false" 
-        - "--entrypoints.web.address=:80"
-      networks:
-        - web
+    image: traefik:v2.10
+    container_name: traefik
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--api.dashboard=true"
+      - "--api.insecure=true"  # Remove in production
+      - "--log.level=DEBUG"
+    networks:
+      - web
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dashboard.rule=Host(`traefik.scentinel.site`)"
+      - "traefik.http.routers.dashboard.service=api@internal"
 
   postgres:
     image: postgres:16-alpine
@@ -50,11 +58,17 @@ services:
         condition: service_healthy
     networks:
       - web
-    labels: 
+    labels:
       - "traefik.enable=true"
+      # HTTP router (Cloudflare connects via HTTP with Flexible TLS)
       - "traefik.http.routers.fastapi.rule=Host(`api.scentinel.site`)"
       - "traefik.http.routers.fastapi.entrypoints=web"
-      - "traefik.http.routers.fastapi.loadbalancer.server.port=8000"
+      - "traefik.http.services.fastapi.loadbalancer.server.port=8000"
+      
+      # Optional HTTPS router (direct HTTPS access)
+      - "traefik.http.routers.fastapi-secure.rule=Host(`api.scentinel.site`)"
+      - "traefik.http.routers.fastapi-secure.entrypoints=websecure"
+      - "traefik.http.routers.fastapi-secure.service=fastapi"
 
 volumes:
   postgres_data:
