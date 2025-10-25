@@ -1,4 +1,16 @@
 services:
+  traefik:
+      image: traefik:v2.10
+      container_name: traefik
+      restart: unless-stopped
+      ports:
+        - "80:80"
+        - "443:443"
+      volumes:
+        - /var/run/docker.sock:/var/run/docker.sock:ro
+      networks:
+        - web
+
   postgres:
     image: postgres:16-alpine
     container_name: scentinel-db
@@ -21,8 +33,6 @@ services:
     build: .
     container_name: scentinel-api
     restart: unless-stopped
-    ports:
-      - "8000:8000"
     environment:
       - DB_USER=scentinel
       - DB_PASSWORD=${POSTGRES_PASSWORD}
@@ -36,6 +46,10 @@ services:
         condition: service_healthy
     networks:
       - web
+    labels: 
+      - "traefik.enable=true"
+      - "traefik.http.routers.fastapi.rule=Host(`fastapi.domain.tld`)"
+      - "traefik.http.routers.fastapi.entrypoints=web"
 
 volumes:
   postgres_data:
