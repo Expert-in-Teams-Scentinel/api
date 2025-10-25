@@ -14,13 +14,11 @@ services:
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
       - "--api.dashboard=true"
-      - "--api.insecure=true"  # Remove in production
-      - "--log.level=DEBUG"
     networks:
       - web
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.dashboard.rule=Host(`traefik.scentinel.site`)"
+      - "traefik.http.routers.dashboard.rule=Host(`routing.scentinel.site`)"
       - "traefik.http.routers.dashboard.service=api@internal"
 
   postgres:
