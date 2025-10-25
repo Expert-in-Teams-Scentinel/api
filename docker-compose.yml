@@ -48,8 +48,9 @@ services:
       - web
     labels: 
       - "traefik.enable=true"
-      - "traefik.http.routers.fastapi.rule=Host(`fastapi.domain.tld`)"
+      - "traefik.http.routers.fastapi.rule=Host(`api.scentinel.site`)"
       - "traefik.http.routers.fastapi.entrypoints=web"
+      - "traefik.http.routers.fastapi.loadbalancer.server.port=8000"
 
 volumes:
   postgres_data:
