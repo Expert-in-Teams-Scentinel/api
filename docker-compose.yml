@@ -20,6 +20,8 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=Host(`routing.scentinel.site`)"
       - "traefik.http.routers.dashboard.service=api@internal"
+      - "traefik.http.routers.dashboard.middlewares=auth"  
+      - "traefik.http.middlewares.auth.basicauth.users=baros:YmFyb3M6amh0ZkRGWWc3NTVnZnRDRFJUSDY3Z2p5Z0ZUWUY="
 
   postgres:
     image: postgres:16-alpine
