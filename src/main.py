@@ -5,8 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from config.auth import validate_api_key
 from config.settings import get_settings
-from controllers.reading_controller import router as reading_router
-from controllers.sensor_controller import router as sensor_router
+from controllers.v1.reading_controller import router as reading_router
+from controllers.v1.sensor_controller import router as sensor_router
 from db.database import get_db, init_db
 from seed import seed_database
 
@@ -48,5 +48,9 @@ app.add_middleware(
 )
 
 # Register routers
-app.include_router(sensor_router, dependencies=[Depends(validate_api_key)])
-app.include_router(reading_router, dependencies=[Depends(validate_api_key)])
+app.include_router(
+    sensor_router, prefix="/api/v1", dependencies=[Depends(validate_api_key)]
+)
+app.include_router(
+    reading_router, prefix="/api/v1", dependencies=[Depends(validate_api_key)]
+)
