@@ -1,8 +1,9 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from config.auth import validate_api_key
 from config.settings import get_settings
 from controllers.reading_controller import router as reading_router
 from controllers.sensor_controller import router as sensor_router
@@ -47,5 +48,5 @@ app.add_middleware(
 )
 
 # Register routers
-app.include_router(sensor_router)
-app.include_router(reading_router)
+app.include_router(sensor_router, dependencies=[Depends(validate_api_key)])
+app.include_router(reading_router, dependencies=[Depends(validate_api_key)])
