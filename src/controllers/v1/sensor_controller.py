@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from ..db import get_db
-from ..repositories import create_sensor, get_sensor, get_all_sensors
-from ..schemas import SensorResponse, SensorSchema
+from ...db import get_db
+from ...repositories import create_sensor, get_sensor, get_all_sensors
+from ...schemas import SensorResponse, SensorSchema
 
 router = APIRouter(prefix="/sensors", tags=["sensors"])
 
@@ -38,6 +38,6 @@ def get_sensor_detail(sensor_id: int, db: Session = Depends(get_db)) -> SensorRe
 @router.get("", response_model=list[SensorResponse])
 def list_sensors(db: Session = Depends(get_db)) -> list[SensorResponse]:
     """Get all sensors."""
-    
+
     sensors = get_all_sensors(db)
     return [SensorResponse.model_validate(sensor) for sensor in sensors]

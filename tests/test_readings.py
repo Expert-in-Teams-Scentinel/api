@@ -13,7 +13,7 @@ def test_ingest_reading(client, sample_enose_sensor):
         },
     }
 
-    response = client.post("/readings", json=reading_data)
+    response = client.post("/api/v1/readings", json=reading_data)
 
     assert response.status_code == 201
     data = response.json()
@@ -66,7 +66,7 @@ def test_ingest_bulk_readings(client, sample_enose_sensor):
         ]
     }
 
-    response = client.post("/readings/bulk", json=bulk_data)
+    response = client.post("/api/v1/readings/bulk", json=bulk_data)
 
     assert response.status_code == 201
     data = response.json()
@@ -104,10 +104,10 @@ def test_query_readings(client, sample_enose_sensor):
     ]
 
     for reading in readings:
-        client.post("/readings", json=reading)
+        client.post("/api/v1/readings", json=reading)
 
     # Query readings since a timestamp
-    response = client.get("/readings?since=2025-10-22T09:00:00Z")
+    response = client.get("/api/v1/readings?since=2025-10-22T09:00:00Z")
 
     assert response.status_code == 200
     data = response.json()
@@ -121,7 +121,7 @@ def test_query_readings_with_sensor_filter(
     """Test querying readings filtered by sensor ID."""
     # Ingest readings for different sensors
     client.post(
-        "/readings",
+        "/api/v1/readings",
         json={
             "sensor_id": sample_enose_sensor.id,
             "ts": "2025-10-22T10:00:00Z",
@@ -137,7 +137,7 @@ def test_query_readings_with_sensor_filter(
     )
 
     client.post(
-        "/readings",
+        "/api/v1/readings",
         json={
             "sensor_id": sample_clip_sensor.id,
             "ts": "2025-10-22T10:00:00Z",
@@ -154,7 +154,7 @@ def test_query_readings_with_sensor_filter(
 
     # Query only e-nose readings
     response = client.get(
-        f"/readings?since=2025-10-22T09:00:00Z&sensor_id={sample_enose_sensor.id}"
+        f"/api/v1/readings?since=2025-10-22T09:00:00Z&sensor_id={sample_enose_sensor.id}"
     )
 
     assert response.status_code == 200

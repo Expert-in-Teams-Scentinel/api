@@ -4,9 +4,10 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from supabase import Client, create_client
 
-from .controllers import reading_router, sensor_router
-from .core import get_settings
 from .core.security import validate_api_key
+from .core import get_settings
+from .controllers.v1 import reading_router, sensor_router
+
 from .db import get_db, init_db
 from .seed import seed_database
 
@@ -53,5 +54,9 @@ app.add_middleware(
 )
 
 # Register routers
-app.include_router(sensor_router, dependencies=[Depends(validate_api_key)])
-app.include_router(reading_router, dependencies=[Depends(validate_api_key)])
+app.include_router(
+    sensor_router, prefix="/api/v1", dependencies=[Depends(validate_api_key)]
+)
+app.include_router(
+    reading_router, prefix="/api/v1", dependencies=[Depends(validate_api_key)]
+)
