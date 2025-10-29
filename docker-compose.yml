@@ -20,7 +20,7 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=Host(`routing.scentinel.site`)"
       - "traefik.http.routers.dashboard.service=api@internal"
-      - "traefik.http.routers.dashboard.middlewares=auth"  
+      - "traefik.http.routers.dashboard.middlewares=auth"
       - "traefik.http.middlewares.auth.basicauth.users=user:$$2y$$05$$fuq/oxPwwDT.IbKP0Tei1.maUc6YSWpC/kyisNRw5R0kjd2KkQRva"
 
   postgres:
@@ -34,7 +34,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U scentinel -d scentinel_db"]
+      test: [ "CMD-SHELL", "pg_isready -U scentinel -d scentinel_db" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -46,11 +46,11 @@ services:
     container_name: scentinel-api
     restart: unless-stopped
     environment:
-      - DB_USER=scentinel
-      - DB_PASSWORD=${POSTGRES_PASSWORD}
-      - DB_HOST=postgres
-      - DB_PORT=5432
-      - DB_NAME=scentinel_db
+      - POSTGRES_USER=scentinel
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_NAME=scentinel_db
       - APP_PORT=8000
       - CORS_ORIGINS=*
     depends_on:
@@ -64,7 +64,7 @@ services:
       - "traefik.http.routers.fastapi.rule=Host(`api.scentinel.site`)"
       - "traefik.http.routers.fastapi.entrypoints=web"
       - "traefik.http.services.fastapi.loadbalancer.server.port=8000"
-      
+
       # Optional HTTPS router (direct HTTPS access)
       - "traefik.http.routers.fastapi-secure.rule=Host(`api.scentinel.site`)"
       - "traefik.http.routers.fastapi-secure.entrypoints=websecure"
@@ -72,6 +72,7 @@ services:
 
 volumes:
   postgres_data:
+
 
 networks:
   web:
