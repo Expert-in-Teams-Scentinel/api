@@ -22,13 +22,13 @@ class Settings(BaseSettings):
     )
 
     # Database
-    db_user: str = Field(default="scentinel", description="Database user")
-    db_password: str = Field(
+    postgres_user: str = Field(default="scentinel", description="Database user")
+    postgres_password: str = Field(
         default="scentinel_dev_pass", description="Database password"
     )
-    db_host: str = Field(default="localhost", description="Database host")
-    db_port: int = Field(default=5432, description="Database port")
-    db_name: str = Field(default="scentinel_db", description="Database name")
+    postgres_host: str = Field(default="localhost", description="Database host")
+    postgres_port: int = Field(default=5432, description="Database port")
+    postgres_db: str = Field(default="scentinel_db", description="Database name")
 
     @property
     def database_url(self) -> str:
@@ -36,7 +36,7 @@ class Settings(BaseSettings):
         database_url_env = os.getenv("DATABASE_URL")
         if database_url_env:
             return database_url_env
-        return f"postgresql://{self.db_user}:{self.db_password}@{self.db_host}:{self.db_port}/{self.db_name}"
+        return f"postgresql://{self.postgres_user}:{self.postgres_password}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
 
     def get_cors_origins_list(self) -> list[str]:
         """Parse CORS origins from comma-separated string."""

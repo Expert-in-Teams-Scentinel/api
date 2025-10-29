@@ -9,13 +9,10 @@ cp .env.example .env
 docker compose up --detach --build
 ```
 
-## Testing
+## Testing (after setup)
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate  # source .venv/bin/activate (on Linux/Mac)
-pip install -r requirements.txt
-pytest
+docker compose run --rm -w /app fastapi pytest
 ```
 
 ## API Usage
