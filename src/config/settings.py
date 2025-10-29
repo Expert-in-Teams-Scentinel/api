@@ -17,8 +17,13 @@ class Settings(BaseSettings):
 
     # CORS
     cors_origins: str = Field(
-        default="http://localhost:3000,http://localhost:8000",
+        default="*",
         description="Comma-separated list of allowed CORS origins",
+    )
+
+    # API Key
+    api_key: str = Field(
+        default="", description="API key required for protected endpoints"
     )
 
     # Database
