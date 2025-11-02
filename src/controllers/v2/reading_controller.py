@@ -1,0 +1,136 @@
+from datetime import datetime
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy.orm import Session
+
+from db.database import get_db
+from repositories.reading_repository import (
+    bulk_create_readings,
+    create_reading,
+    get_latest_reading_per_sensor,
+    get_rolling_averages,
+    list_readings_paginated,
+)
+from schemas.reading_schema import (
+    BulkReadingRequest,
+    BulkReadingResponse,
+    LatestReadingPerSensor,
+    PaginatedReadingsResponse,
+    ReadingResponse,
+    ReadingSchema,
+    RollingAverageResponse,
+)
+
+router = APIRouter(prefix="/readings", tags=["readings"])
+
+
+@router.post("", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
+def ingest_reading(
+    reading_data: ReadingSchema, db: Session = Depends(get_db)
+) -> ReadingResponse:
+    """Ingest a single sensor reading."""
+    reading = create_reading(
+        db=db,
+        sensor_id=reading_data.sensor_id,
+        ts=reading_data.ts,
+        metrics=reading_data.metrics,
+    )
+    return ReadingResponse.model_validate(reading)
+
+
+@router.post(
+    "/bulk", response_model=BulkReadingResponse, status_code=status.HTTP_201_CREATED
+)
+def ingest_bulk_readings(
+    bulk_data: BulkReadingRequest, db: Session = Depends(get_db)
+) -> BulkReadingResponse:
+    """Ingest multiple sensor readings."""
+    readings = [
+        {"sensor_id": r.sensor_id, "ts": r.ts, "metrics": r.metrics}
+        for r in bulk_data.readings
+    ]
+    count = bulk_create_readings(db, readings)
+    return BulkReadingResponse(inserted=count)
+
+
+@router.get("", response_model=PaginatedReadingsResponse)
+def list_readings(
+    since: Optional[datetime] = Query(
+        None, description="timestamp start of range (inclusive)"
+    ),
+    until: Optional[datetime] = Query(
+        None, description="timestamp end of range (exclusive)"
+    ),
+    sensor_id: Optional[int] = Query(None, description="Filter by sensor ID"),
+    limit: int = Query(
+        100, ge=1, le=1000, description="Maximum number of results to return"
+    ),
+    offset: int = Query(0, ge=0, description="Number of results to skip"),
+    order: str = Query(
+        "asc", pattern="^(asc|desc)$", description="Sort order by timestamp"
+    ),
+    db: Session = Depends(get_db),
+) -> PaginatedReadingsResponse:
+    """List readings with pagination and filters."""
+    readings, total = list_readings_paginated(
+        db=db,
+        since_ts=since,
+        until_ts=until,
+        sensor_id=sensor_id,
+        limit=limit,
+        offset=offset,
+        order=order,
+    )
+
+    return PaginatedReadingsResponse(
+        data=[ReadingResponse.model_validate(r) for r in readings],
+        total=total,
+        limit=limit,
+        offset=offset,
+        has_more=(offset + len(readings)) < total,
+    )
+
+
+@router.get("/latest", response_model=list[LatestReadingPerSensor])
+def get_latest_readings(
+    sensor_id: Optional[int] = Query(None, description="Filter by sensor ID"),
+    db: Session = Depends(get_db),
+) -> list[LatestReadingPerSensor]:
+    """Get the most recent reading for each sensor."""
+    results = get_latest_reading_per_sensor(db=db, sensor_id=sensor_id)
+
+    return [
+        LatestReadingPerSensor(
+            sensor_id=r["sensor_id"],
+            sensor_name=r["sensor_name"],
+            latest_reading=ReadingResponse.model_validate(r["latest_reading"])
+            if r["latest_reading"]
+            else None,
+        )
+        for r in results
+    ]
+
+
+@router.get("/averages", response_model=list[RollingAverageResponse])
+def get_metric_averages(
+    metric_name: str = Query(..., description="Name of the metric to average"),
+    since: Optional[datetime] = Query(
+        None, description="timestamp - start of range (inclusive)"
+    ),
+    until: Optional[datetime] = Query(
+        None, description="timestamp - end of range (exclusive)"
+    ),
+    sensor_id: Optional[int] = Query(None, description="Filter by sensor ID"),
+    db: Session = Depends(get_db),
+) -> list[RollingAverageResponse]:
+    """Calculate rolling averages for a specific metric."""
+    results = get_rolling_averages(
+        db=db,
+        metric_name=metric_name,
+        since_ts=since,
+        until_ts=until,
+        sensor_id=sensor_id,
+    )
+
+    return [RollingAverageResponse(**r) for r in results]

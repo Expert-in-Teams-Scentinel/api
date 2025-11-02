@@ -8,7 +8,7 @@ def test_register_sensor(client):
         "meta": {"location": "corner"},
     }
 
-    response = client.post("/api/v1/sensors", json=sensor_data)
+    response = client.post("/api/v2/sensors", json=sensor_data)
 
     assert response.status_code == 201
     data = response.json()
@@ -20,7 +20,7 @@ def test_register_sensor(client):
 
 def test_get_sensor(client, sample_enose_sensor):
     """Test getting sensor details."""
-    response = client.get(f"/api/v1/sensors/{sample_enose_sensor.id}")
+    response = client.get(f"/api/v2/sensors/{sample_enose_sensor.id}")
 
     assert response.status_code == 200
     data = response.json()
@@ -31,7 +31,7 @@ def test_get_sensor(client, sample_enose_sensor):
 
 def test_get_sensor_not_found(client):
     """Test getting non-existent sensor."""
-    response = client.get("/api/v1/sensors/99999")
+    response = client.get("/api/v2/sensors/99999")
 
     assert response.status_code == 404
     data = response.json()
@@ -42,6 +42,6 @@ def test_register_sensor_invalid_kind(client):
     """Test sensor registration with invalid kind."""
     sensor_data = {"name": "Invalid Sensor", "kind": "invalid_type", "meta": {}}
 
-    response = client.post("/api/v1/sensors", json=sensor_data)
+    response = client.post("/api/v2/sensors", json=sensor_data)
 
     assert response.status_code == 422  # Validation error
