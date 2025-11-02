@@ -4,8 +4,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from models.reading import Reading
-from models.sensor import Sensor
+from models import Reading, Sensor
 
 
 def create_reading(db: Session, sensor_id: int, ts: datetime, metrics: dict) -> Reading:

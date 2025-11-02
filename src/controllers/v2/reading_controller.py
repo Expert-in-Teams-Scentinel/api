@@ -5,14 +5,14 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from db.database import get_db
-from repositories.reading_repository import (
+from repositories import (
     bulk_create_readings,
     create_reading,
     get_latest_reading_per_sensor,
     get_rolling_averages,
     list_readings_paginated,
 )
-from schemas.reading_schema import (
+from schemas import (
     BulkReadingRequest,
     BulkReadingResponse,
     LatestReadingPerSensor,

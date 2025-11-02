@@ -9,7 +9,10 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
+        env_file="../.env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
     )
 
     # Application
@@ -24,6 +27,16 @@ class Settings(BaseSettings):
     # API Key
     api_key: str = Field(
         default="", description="API key required for protected endpoints"
+    )
+
+    # JWT Security
+    secret_key: str = Field(
+        default="09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7",
+        description="Secret key for JWT token signing (generate with: openssl rand -hex 32)",
+    )
+    algorithm: str = Field(default="HS256", description="JWT algorithm")
+    access_token_expire_minutes: int = Field(
+        default=30, description="JWT access token expiration time in minutes"
     )
 
     # Database

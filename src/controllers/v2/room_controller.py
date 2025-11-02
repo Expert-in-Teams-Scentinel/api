@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from db.database import get_db
-from repositories.room_repository import create_room, get_all_rooms, get_room
-from schemas.room_schema import RoomResponse, RoomSchema
+from repositories import create_room, get_all_rooms, get_room
+from schemas import RoomResponse, RoomSchema
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
 

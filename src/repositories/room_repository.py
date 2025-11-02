@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models.room import Room
+from models import Room
 
 
 def create_room(db: Session, name: str) -> Room:

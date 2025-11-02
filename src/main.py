@@ -3,13 +3,15 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from config.auth import validate_api_key
-from config.settings import get_settings
-from controllers.v1.reading_controller import router as reading_router_v1
-from controllers.v1.sensor_controller import router as sensor_router_v1
-from controllers.v2.reading_controller import router as reading_router_v2
-from controllers.v2.room_controller import router as room_router_v2
-from controllers.v2.sensor_controller import router as sensor_router_v2
+from controllers.v1 import reading_router as reading_router_v1
+from controllers.v1 import sensor_router as sensor_router_v1
+from controllers.v2 import auth_router as auth_router_v2
+from controllers.v2 import reading_router as reading_router_v2
+from controllers.v2 import room_router as room_router_v2
+from controllers.v2 import sensor_router as sensor_router_v2
+from controllers.v2 import users_router as users_router_v2
+from core.config import get_settings
+from core.security import validate_api_key
 from db.database import get_db, init_db
 from seed import seed_database
 
@@ -66,3 +68,8 @@ app.include_router(
 app.include_router(
     room_router_v2, prefix="/api/v2", dependencies=[Depends(validate_api_key)]
 )
+
+# Auth routes don't require API key
+# User routes require JWT authentication
+app.include_router(auth_router_v2, prefix="/api/v2")
+app.include_router(users_router_v2, prefix="/api/v2")

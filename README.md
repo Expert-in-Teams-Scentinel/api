@@ -54,5 +54,5 @@ src/
  ../repositories/  # Database queries
  ../models/        # SQLAlchemy ORM models
  ../db/            # Database connection
- ../config/        # Settings
+ ../core/          # settings
 ```

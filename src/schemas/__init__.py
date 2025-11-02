@@ -9,6 +9,7 @@ from .reading_schema import (
 )
 from .room_schema import RoomResponse, RoomSchema
 from .sensor_schema import SensorResponse, SensorSchema
+from .user_schema import Token, TokenData, UserCreate, UserResponse, UserUpdate
 
 __all__ = [
     "SensorSchema",
@@ -22,4 +23,9 @@ __all__ = [
     "RollingAverageResponse",
     "RoomSchema",
     "RoomResponse",
+    "UserCreate",
+    "UserUpdate",
+    "UserResponse",
+    "Token",
+    "TokenData",
 ]

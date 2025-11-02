@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models.sensor import Sensor
+from models import Sensor
 
 
 def create_sensor(
