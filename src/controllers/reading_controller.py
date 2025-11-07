@@ -3,13 +3,13 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from db.database import get_db
-from repositories.reading_repository import (
+from ..db import get_db
+from ..repositories import (
     bulk_create_readings,
     create_reading,
     list_readings_since,
 )
-from schemas.reading_schema import (
+from ..schemas import (
     BulkReadingRequest,
     BulkReadingResponse,
     ReadingResponse,

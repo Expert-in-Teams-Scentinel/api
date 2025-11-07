@@ -3,7 +3,7 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models.reading import Reading
+from ..models import Reading
 
 
 def create_reading(db: Session, sensor_id: int, ts: str, metrics: dict) -> Reading:

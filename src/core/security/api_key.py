@@ -2,7 +2,7 @@ from fastapi import HTTPException, Security
 from fastapi.security import APIKeyHeader
 from starlette import status
 
-from .settings import get_settings
+from ..config import get_settings
 
 settings = get_settings()
 

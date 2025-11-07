@@ -3,12 +3,11 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from config.auth import validate_api_key
-from config.settings import get_settings
-from controllers.reading_controller import router as reading_router
-from controllers.sensor_controller import router as sensor_router
-from db.database import get_db, init_db
-from seed import seed_database
+from .core.security import validate_api_key
+from .core import get_settings
+from .controllers import reading_router, sensor_router
+from .db import get_db, init_db
+from .seed import seed_database
 
 
 @asynccontextmanager

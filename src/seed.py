@@ -3,9 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models.reading import Reading
-from models.room import Room
-from models.sensor import Sensor
+from .models import Reading, Room, Sensor
 
 
 def seed_database(db: Session) -> None:
