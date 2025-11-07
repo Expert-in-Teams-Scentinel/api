@@ -6,8 +6,11 @@ from supabase import Client, create_client
 
 from .core.security import validate_api_key
 from .core import get_settings
-from .controllers.v1 import reading_router, sensor_router
-
+from .controllers.v1 import reading_router as reading_router_v1
+from .controllers.v1 import sensor_router as sensor_router_v1
+from .controllers.v2 import reading_router as reading_router_v2
+from .controllers.v2 import sensor_router as sensor_router_v2
+from .controllers.v2 import room_router as room_router_v2
 from .db import get_db, init_db
 from .seed import seed_database
 
@@ -55,8 +58,17 @@ app.add_middleware(
 
 # Register routers
 app.include_router(
-    sensor_router, prefix="/api/v1", dependencies=[Depends(validate_api_key)]
+    sensor_router_v1, prefix="/api/v1", dependencies=[Depends(validate_api_key)]
 )
 app.include_router(
-    reading_router, prefix="/api/v1", dependencies=[Depends(validate_api_key)]
+    reading_router_v1, prefix="/api/v1", dependencies=[Depends(validate_api_key)]
+)
+app.include_router(
+    sensor_router_v2, prefix="/api/v2", dependencies=[Depends(validate_api_key)]
+)
+app.include_router(
+    reading_router_v2, prefix="/api/v2", dependencies=[Depends(validate_api_key)]
+)
+app.include_router(
+    room_router_v2, prefix="/api/v2", dependencies=[Depends(validate_api_key)]
 )

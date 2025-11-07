@@ -1,12 +1,13 @@
+from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import Reading
+from ..models import Reading, Sensor
 
 
-def create_reading(db: Session, sensor_id: int, ts: str, metrics: dict) -> Reading:
+def create_reading(db: Session, sensor_id: int, ts: datetime, metrics: dict) -> Reading:
     """Create a single sensor reading."""
     reading = Reading(sensor_id=sensor_id, ts=ts, metrics=metrics)
     db.add(reading)
@@ -16,17 +17,13 @@ def create_reading(db: Session, sensor_id: int, ts: str, metrics: dict) -> Readi
 
 
 def bulk_create_readings(db: Session, readings_data: list[dict]) -> int:
-    """
-    Bulk create multiple readings.
-
-    Args:
-        readings_data: List of dicts with keys: sensor_id, ts, metrics
-
-    Returns:
-        Number of readings inserted
-    """
+    """Bulk create multiple readings. Returns count of inserted readings."""
     readings = [
-        Reading(sensor_id=data["sensor_id"], ts=data["ts"], metrics=data["metrics"])
+        Reading(
+            sensor_id=data["sensor_id"],
+            ts=data["ts"],
+            metrics=data["metrics"],
+        )
         for data in readings_data
     ]
     db.add_all(readings)
@@ -34,19 +31,135 @@ def bulk_create_readings(db: Session, readings_data: list[dict]) -> int:
     return len(readings)
 
 
+def list_readings_paginated(
+    db: Session,
+    since_ts: Optional[datetime] = None,
+    until_ts: Optional[datetime] = None,
+    sensor_id: Optional[int] = None,
+    limit: int = 100,
+    offset: int = 0,
+    order: str = "asc",
+) -> tuple[list[Reading], int]:
+    """List readings with pagination and filters. Returns (readings, total_count)."""
+    stmt = select(Reading)
+
+    if since_ts:
+        stmt = stmt.where(Reading.ts >= since_ts)
+    if until_ts:
+        stmt = stmt.where(Reading.ts < until_ts)
+    if sensor_id is not None:
+        stmt = stmt.where(Reading.sensor_id == sensor_id)
+
+    # Need total count before applying limit/offset for pagination metadata
+    count_stmt = select(func.count()).select_from(stmt.subquery())
+    total = db.execute(count_stmt).scalar_one()
+
+    if order.lower() == "desc":
+        stmt = stmt.order_by(Reading.ts.desc())
+    else:
+        stmt = stmt.order_by(Reading.ts.asc())
+
+    stmt = stmt.limit(limit).offset(offset)
+
+    readings = list(db.execute(stmt).scalars().all())
+    return readings, total
+
+
+def get_latest_reading_per_sensor(
+    db: Session, sensor_id: Optional[int] = None
+) -> list[dict]:
+    """Get the most recent reading for each sensor."""
+    subq = (
+        select(
+            Reading.sensor_id,
+            func.max(Reading.ts).label("max_ts"),
+        )
+        .group_by(Reading.sensor_id)
+        .subquery()
+    )
+
+    stmt = (
+        select(Reading, Sensor)
+        .join(subq, Reading.sensor_id == subq.c.sensor_id)
+        .join(Sensor, Reading.sensor_id == Sensor.id)
+        .where(Reading.ts == subq.c.max_ts)
+    )
+
+    if sensor_id is not None:
+        stmt = stmt.where(Reading.sensor_id == sensor_id)
+
+    results = db.execute(stmt).all()
+
+    return [
+        {
+            "sensor_id": sensor.id,
+            "sensor_name": sensor.name,
+            "latest_reading": reading,
+        }
+        for reading, sensor in results
+    ]
+
+
+def get_rolling_averages(
+    db: Session,
+    metric_name: str,
+    since_ts: Optional[datetime] = None,
+    until_ts: Optional[datetime] = None,
+    sensor_id: Optional[int] = None,
+) -> list[dict]:
+    """Calculate rolling averages for a specific metric."""
+    stmt = select(Reading, Sensor).join(Sensor, Reading.sensor_id == Sensor.id)
+
+    if since_ts:
+        stmt = stmt.where(Reading.ts >= since_ts)
+    if until_ts:
+        stmt = stmt.where(Reading.ts < until_ts)
+    if sensor_id is not None:
+        stmt = stmt.where(Reading.sensor_id == sensor_id)
+
+    results = db.execute(stmt).all()
+
+    sensor_data = {}
+    for reading, sensor in results:
+        if sensor.id not in sensor_data:
+            sensor_data[sensor.id] = {
+                "sensor_id": sensor.id,
+                "sensor_name": sensor.name,
+                "values": [],
+                "timestamps": [],
+            }
+
+        if metric_name in reading.metrics:
+            try:
+                value = float(reading.metrics[metric_name])
+                sensor_data[sensor.id]["values"].append(value)
+                sensor_data[sensor.id]["timestamps"].append(reading.ts)
+            except (ValueError, TypeError):
+                # Silently skip - not all metrics are numeric, and that's expected
+                pass
+
+    averages = []
+    for sensor_id, data in sensor_data.items():
+        if data["values"]:
+            averages.append(
+                {
+                    "sensor_id": data["sensor_id"],
+                    "sensor_name": data["sensor_name"],
+                    "metric_name": metric_name,
+                    "average": sum(data["values"]) / len(data["values"]),
+                    "count": len(data["values"]),
+                    "start_time": min(data["timestamps"]),
+                    "end_time": max(data["timestamps"]),
+                }
+            )
+
+    return averages
+
+
 def list_readings_since(
     db: Session, since_ts: str, sensor_id: Optional[int] = None
 ) -> list[Reading]:
-    """
-    List readings since a given timestamp.
-
-    Args:
-        since_ts: ISO 8601 timestamp string
-        sensor_id: Optional sensor ID filter
-
-    Returns:
-        List of Reading objects
-    """
+    """List readings since a given timestamp."""
     stmt = select(Reading).where(Reading.ts >= since_ts)
 
     if sensor_id is not None:

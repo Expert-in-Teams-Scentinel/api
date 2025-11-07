@@ -1,3 +1,6 @@
+from datetime import datetime
+from typing import Optional
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -5,7 +8,7 @@ class ReadingSchema(BaseModel):
     """Schema for reading create."""
 
     sensor_id: int
-    ts: str = Field(..., description="ISO 8601 timestamp")
+    ts: datetime = Field(..., description="ISO 8601 timestamp")
     metrics: dict
 
 
@@ -16,7 +19,7 @@ class ReadingResponse(BaseModel):
 
     id: int
     sensor_id: int
-    ts: str
+    ts: datetime
     metrics: dict
 
 
@@ -30,3 +33,35 @@ class BulkReadingResponse(BaseModel):
     """Schema for bulk reading response."""
 
     inserted: int
+
+
+class PaginatedReadingsResponse(BaseModel):
+    """Schema for paginated readings response."""
+
+    data: list[ReadingResponse]
+    total: int
+    limit: int
+    offset: int
+    has_more: bool
+
+
+class LatestReadingPerSensor(BaseModel):
+    """Schema for latest reading per sensor."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    sensor_id: int
+    sensor_name: str
+    latest_reading: Optional[ReadingResponse] = None
+
+
+class RollingAverageResponse(BaseModel):
+    """Schema for rolling average response."""
+
+    sensor_id: int
+    sensor_name: str
+    metric_name: str
+    average: float
+    count: int
+    start_time: datetime
+    end_time: datetime
