@@ -3,7 +3,7 @@ from typing import Generator
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from config.settings import get_settings
+from ..core.config import get_settings
 
 settings = get_settings()
 
@@ -29,6 +29,6 @@ def get_db() -> Generator[Session, None, None]:
 
 def init_db() -> None:
     """Initialize database tables."""
-    from models.base import Base
+    from ..models import Base
 
     Base.metadata.create_all(bind=engine)

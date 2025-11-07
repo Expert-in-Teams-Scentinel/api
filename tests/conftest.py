@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
-from src.db.database import engine, get_db
+from src.db import engine, get_db
 from src.main import app
-from src.models.base import Base
+from src.models import Base
 
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
