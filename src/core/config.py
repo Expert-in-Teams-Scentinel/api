@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     api_key: str = Field(
         default="", description="API key required for protected endpoints"
     )
+    superuser_api_key: str = Field(
+        default="", description="API key for superuser access to protected endpoints"
+    )
 
     # Database
     postgres_user: str = Field(default="scentinel", description="Database user")

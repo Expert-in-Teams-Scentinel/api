@@ -17,10 +17,12 @@ async def validate_api_key(key: str = Security(api_key_header)) -> None:
     """
 
     # If no API key configured, do not enforce
-    if not settings.api_key:
+    if not settings.api_key and not settings.superuser_api_key:
         return None
 
-    if key != settings.api_key:
+    # Accept either regular API key or superuser API key
+    valid_keys = [k for k in [settings.api_key, settings.superuser_api_key] if k]
+    if key not in valid_keys:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized - Missing or invalid API key",

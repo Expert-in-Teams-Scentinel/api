@@ -168,3 +168,8 @@ def list_readings_since(
     stmt = stmt.order_by(Reading.ts.asc())
 
     return list(db.execute(stmt).scalars().all())
+
+
+def get_reading_by_id(db: Session, reading_id: int) -> Optional[Reading]:
+    """Get a reading by ID."""
+    return db.get(Reading, reading_id)
