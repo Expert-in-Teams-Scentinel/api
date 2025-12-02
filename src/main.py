@@ -2,10 +2,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from supabase import Client, create_client
 
-from .core.security import validate_api_key
-from .core import get_settings
 from .controllers import reading_router, sensor_router
+from .core import get_settings
+from .core.security import validate_api_key
 from .db import get_db, init_db
 from .seed import seed_database
 
@@ -28,6 +29,9 @@ async def lifespan(app: FastAPI):
 
 # Get settings
 settings = get_settings()
+
+# Initialize Supabase client
+supabase: Client = create_client(settings.supabase_url, settings.supabase_key)
 
 # Create FastAPI app
 app = FastAPI(

@@ -9,7 +9,10 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     model_config = SettingsConfigDict(
-        env_file="../.env", env_file_encoding="utf-8", case_sensitive=False, extra="ignore"
+        env_file="../.env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
     )
 
     # Application
@@ -34,6 +37,10 @@ class Settings(BaseSettings):
     postgres_host: str = Field(default="localhost", description="Database host")
     postgres_port: int = Field(default=5432, description="Database port")
     postgres_db: str = Field(default="scentinel_db", description="Database name")
+
+    # Supabase
+    supabase_url: str = Field(default="", description="Supabase project URL")
+    supabase_key: str = Field(default="", description="Supabase API key")
 
     @property
     def database_url(self) -> str:

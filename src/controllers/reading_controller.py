@@ -1,10 +1,7 @@
-import os
-import random
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
-from supabase import Client, create_client
 
 from ..db import get_db
 from ..repositories import (
@@ -19,16 +16,7 @@ from ..schemas import (
     ReadingSchema,
 )
 
-url: str = os.environ.get("SUPABASE_URL")
-key: str = os.environ.get("SUPABASE_KEY")
-supabase: Client = create_client(url, key)
 router = APIRouter(prefix="/readings", tags=["readings"])
-
-
-def predict_if_action_necessary(input_data: dict) -> bool:
-    """Simulate a machine learning model prediction."""
-    # Placeholder for actual ML model logic, rn returing random boolean
-    return random.choice([True, False])
 
 
 @router.post("", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
@@ -42,13 +30,6 @@ def ingest_reading(
         ts=reading_data.ts,
         metrics=reading_data.metrics,
     )
-    action_necessary = predict_if_action_necessary(reading_data.metrics)
-    if action_necessary:
-        supabase.table("incidents").insert(
-            {
-                "room_id": reading_data.metrics.get("room_id"),
-            }
-        ).execute()
     return ReadingResponse.model_validate(reading)
 
 
