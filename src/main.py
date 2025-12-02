@@ -1,13 +1,14 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from supabase import Client, create_client
 
-from config.settings import get_settings
-from controllers.reading_controller import router as reading_router
-from controllers.sensor_controller import router as sensor_router
-from db.database import get_db, init_db
-from seed import seed_database
+from .controllers import reading_router, sensor_router
+from .core import get_settings
+from .core.security import validate_api_key
+from .db import get_db, init_db
+from .seed import seed_database
 
 
 @asynccontextmanager
@@ -29,6 +30,11 @@ async def lifespan(app: FastAPI):
 # Get settings
 settings = get_settings()
 
+# Initialize Supabase client
+supabase: Client | None = None
+if settings.supabase_url and settings.supabase_key:
+    supabase = create_client(settings.supabase_url, settings.supabase_key)
+
 # Create FastAPI app
 app = FastAPI(
     title="Scentinel Backend API",
@@ -47,5 +53,5 @@ app.add_middleware(
 )
 
 # Register routers
-app.include_router(sensor_router)
-app.include_router(reading_router)
+app.include_router(sensor_router, dependencies=[Depends(validate_api_key)])
+app.include_router(reading_router, dependencies=[Depends(validate_api_key)])

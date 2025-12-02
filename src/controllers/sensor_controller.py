@@ -1,10 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from db.database import get_db
-from repositories.sensor_repository import create_sensor, get_sensor
-from schemas.sensor_schema import SensorResponse, SensorSchema
-from repositories.sensor_repository import get_all_sensors
+from ..db import get_db
+from ..repositories import create_sensor, get_sensor, get_all_sensors
+from ..schemas import SensorResponse, SensorSchema
 
 router = APIRouter(prefix="/sensors", tags=["sensors"])
 

@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
-from src.db.database import engine, get_db
+from src.db import engine, get_db
 from src.main import app
-from src.models.base import Base
+from src.models import Base
 
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -45,12 +45,13 @@ def db():
 
 @pytest.fixture(scope="function")
 def client():
-    """Create test client with overridden database."""
+    """Create test client with overridden DB and default API key header."""
     # Override lifespan to prevent seeding
     app.router.lifespan_context = empty_lifespan
+    # Override DB dependency
     app.dependency_overrides[get_db] = override_get_db
-
-    with TestClient(app) as test_client:
+    # Must match API key in pytest.ini
+    with TestClient(app, headers={"X-API-KEY": "testkey"}) as test_client:
         yield test_client
 
     app.dependency_overrides.clear()
