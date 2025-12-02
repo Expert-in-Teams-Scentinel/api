@@ -31,7 +31,9 @@ async def lifespan(app: FastAPI):
 settings = get_settings()
 
 # Initialize Supabase client
-supabase: Client = create_client(settings.supabase_url, settings.supabase_key)
+supabase: Client | None = None
+if settings.supabase_url and settings.supabase_key:
+    supabase = create_client(settings.supabase_url, settings.supabase_key)
 
 # Create FastAPI app
 app = FastAPI(
