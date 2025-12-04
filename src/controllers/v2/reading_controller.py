@@ -2,60 +2,107 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from supabase._async.client import AsyncClient
 
-from ...db import get_db
-from ...repositories import (
-    bulk_create_readings,
-    create_reading,
-    get_latest_reading_per_sensor,
-    get_rolling_averages,
-    list_readings_paginated,
+from ...db import get_async_db, get_supabase
+from ...repositories.reading_repository import (
+    bulk_create_ml_readings_supabase,
+    bulk_create_training_readings_postgres,
+    create_ml_reading_supabase,
+    create_training_reading_postgres,
+    get_latest_reading_supabase,
+    get_rolling_averages_supabase,
+    list_readings_supabase,
 )
 from ...schemas import (
     BulkReadingRequest,
     BulkReadingResponse,
-    LatestReadingPerSensor,
     PaginatedReadingsResponse,
     ReadingResponse,
     ReadingSchema,
-    RollingAverageResponse,
 )
 
 router = APIRouter(prefix="/readings", tags=["readings"])
 
 
-@router.post("", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
-def ingest_reading(
-    reading_data: ReadingSchema, db: Session = Depends(get_db)
-) -> ReadingResponse:
-    """Ingest a single sensor reading."""
-    reading = create_reading(
-        db=db,
+# === Production Readings (Supabase) ===
+
+
+@router.post("", response_model=dict, status_code=status.HTTP_201_CREATED)
+async def ingest_reading(
+    reading_data: ReadingSchema,
+    supabase: AsyncClient = Depends(get_supabase),
+) -> dict:
+    """Ingest a single sensor reading to Supabase (production)."""
+    result = await create_ml_reading_supabase(
+        supabase,
         sensor_id=reading_data.sensor_id,
         ts=reading_data.ts,
         metrics=reading_data.metrics,
     )
-    return ReadingResponse.model_validate(reading)
+    return result
 
 
 @router.post(
     "/bulk", response_model=BulkReadingResponse, status_code=status.HTTP_201_CREATED
 )
-def ingest_bulk_readings(
-    bulk_data: BulkReadingRequest, db: Session = Depends(get_db)
+async def ingest_bulk_readings(
+    bulk_data: BulkReadingRequest,
+    supabase: AsyncClient = Depends(get_supabase),
 ) -> BulkReadingResponse:
-    """Ingest multiple sensor readings."""
+    """Ingest multiple sensor readings to Supabase (production)."""
     readings = [
         {"sensor_id": r.sensor_id, "ts": r.ts, "metrics": r.metrics}
         for r in bulk_data.readings
     ]
-    count = bulk_create_readings(db, readings)
+    count = await bulk_create_ml_readings_supabase(supabase, readings)
     return BulkReadingResponse(inserted=count)
 
 
+# === Training Readings (Postgres) ===
+
+
+@router.post(
+    "/training", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED
+)
+async def ingest_training_reading(
+    reading_data: ReadingSchema,
+    db: AsyncSession = Depends(get_async_db),
+) -> ReadingResponse:
+    """Ingest a single training reading to Postgres."""
+    result = await create_training_reading_postgres(
+        db,
+        sensor_id=reading_data.sensor_id,
+        ts=reading_data.ts,
+        metrics=reading_data.metrics,
+    )
+    return ReadingResponse.model_validate(result)
+
+
+@router.post(
+    "/training/bulk",
+    response_model=BulkReadingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def ingest_training_bulk_readings(
+    bulk_data: BulkReadingRequest,
+    db: AsyncSession = Depends(get_async_db),
+) -> BulkReadingResponse:
+    """Ingest multiple training readings to Postgres."""
+    readings = [
+        {"sensor_id": r.sensor_id, "ts": r.ts, "metrics": r.metrics}
+        for r in bulk_data.readings
+    ]
+    count = await bulk_create_training_readings_postgres(db, readings)
+    return BulkReadingResponse(inserted=count)
+
+
+# === Query Endpoints (Supabase) ===
+
+
 @router.get("", response_model=PaginatedReadingsResponse)
-def list_readings(
+async def list_readings(
     since: Optional[datetime] = Query(
         None, description="timestamp start of range (inclusive)"
     ),
@@ -70,11 +117,11 @@ def list_readings(
     order: str = Query(
         "asc", pattern="^(asc|desc)$", description="Sort order by timestamp"
     ),
-    db: Session = Depends(get_db),
+    supabase: AsyncClient = Depends(get_supabase),
 ) -> PaginatedReadingsResponse:
-    """List readings with pagination and filters."""
-    readings, total = list_readings_paginated(
-        db=db,
+    """List readings from Supabase with pagination and filters."""
+    readings, total = await list_readings_supabase(
+        supabase,
         since_ts=since,
         until_ts=until,
         sensor_id=sensor_id,
@@ -84,7 +131,7 @@ def list_readings(
     )
 
     return PaginatedReadingsResponse(
-        data=[ReadingResponse.model_validate(r) for r in readings],
+        data=[ReadingResponse(**r) for r in readings],
         total=total,
         limit=limit,
         offset=offset,
@@ -92,45 +139,34 @@ def list_readings(
     )
 
 
-@router.get("/latest", response_model=list[LatestReadingPerSensor])
-def get_latest_readings(
+@router.get("/latest", response_model=list[dict])
+async def get_latest_readings(
     sensor_id: Optional[int] = Query(None, description="Filter by sensor ID"),
-    db: Session = Depends(get_db),
-) -> list[LatestReadingPerSensor]:
-    """Get the most recent reading for each sensor."""
-    results = get_latest_reading_per_sensor(db=db, sensor_id=sensor_id)
+    supabase: AsyncClient = Depends(get_supabase),
+) -> list[dict]:
+    """Get the most recent reading for each sensor from Supabase.
 
-    return [
-        LatestReadingPerSensor(
-            sensor_id=r["sensor_id"],
-            sensor_name=r["sensor_name"],
-            latest_reading=ReadingResponse.model_validate(r["latest_reading"])
-            if r["latest_reading"]
-            else None,
-        )
-        for r in results
-    ]
+    Returns list of {"sensor_id": int, "latest_reading": {...}}
+    """
+    return await get_latest_reading_supabase(supabase, sensor_id=sensor_id)
 
 
-@router.get("/averages", response_model=list[RollingAverageResponse])
-def get_metric_averages(
+@router.get("/averages", response_model=list[dict])
+async def get_rolling_averages(
     metric_name: str = Query(..., description="Name of the metric to average"),
-    since: Optional[datetime] = Query(
-        None, description="timestamp - start of range (inclusive)"
-    ),
-    until: Optional[datetime] = Query(
-        None, description="timestamp - end of range (exclusive)"
-    ),
+    since: Optional[datetime] = Query(None, description="Start of time range"),
+    until: Optional[datetime] = Query(None, description="End of time range"),
     sensor_id: Optional[int] = Query(None, description="Filter by sensor ID"),
-    db: Session = Depends(get_db),
-) -> list[RollingAverageResponse]:
-    """Calculate rolling averages for a specific metric."""
-    results = get_rolling_averages(
-        db=db,
+    supabase: AsyncClient = Depends(get_supabase),
+) -> list[dict]:
+    """Calculate rolling averages for a metric from Supabase.
+
+    Returns list of {"sensor_id": int, "metric": str, "average": float or null}
+    """
+    return await get_rolling_averages_supabase(
+        supabase,
         metric_name=metric_name,
         since_ts=since,
         until_ts=until,
         sensor_id=sensor_id,
     )
-
-    return [RollingAverageResponse(**r) for r in results]

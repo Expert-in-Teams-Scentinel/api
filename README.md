@@ -30,11 +30,16 @@ GET `/api/v{x}/sensors` – List all sensors
 GET `/api/v{x}/sensors/{id}` – Get sensor details
 
 **Readings**
-POST `/api/v{x}/readings` - Create a single reading
-POST `/api/v{x}/readings/bulk` - Create multiple readings
+POST `/api/v2/readings` - Create a single reading (Supabase)
+POST `/api/v2/readings/bulk` - Create multiple readings (Supabase)
+POST `/api/v2/readings/training` - Create a single training reading (Postgres)
+POST `/api/v2/readings/training/bulk` - Create multiple training readings (Postgres)
 GET `/api/v{x}/readings?since=...&until=...&limit=100&offset=0&order=asc` - Query readings (paginated)
 GET `/api/v{x}/readings/latest?sensor_id=1` - Get latest reading per sensor
 GET `/api/v{x}/readings/averages?metric_name=temperature` - Get rolling averages
+
+**ML**
+GET `/api/v2/readings/{id}/predict` - Predict based on a reading's metrics
 
 Example:
 

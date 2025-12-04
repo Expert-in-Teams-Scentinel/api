@@ -53,6 +53,14 @@ class Settings(BaseSettings):
             return database_url_env
         return f"postgresql://{self.postgres_user}:{self.postgres_password}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
 
+    @property
+    def async_database_url(self) -> str:
+        """Async database URL using asyncpg driver."""
+        async_url_env = os.getenv("ASYNC_DATABASE_URL")
+        if async_url_env:
+            return async_url_env
+        return f"postgresql+asyncpg://{self.postgres_user}:{self.postgres_password}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+
     def get_cors_origins_list(self) -> list[str]:
         """Parse CORS origins from comma-separated string."""
         return [origin.strip() for origin in self.cors_origins.split(",")]

@@ -2,9 +2,174 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
+from supabase._async.client import AsyncClient
 
 from ..models import Reading, Sensor
+
+# Supabase Read
+
+
+async def get_reading_by_id_supabase(
+    supabase: AsyncClient, reading_id: int
+) -> Optional[dict]:
+    """Get a reading by ID from Supabase."""
+    result = await supabase.table("readings").select("*").eq("id", reading_id).execute()
+    return result.data[0] if result.data else None
+
+
+async def list_readings_supabase(
+    supabase: AsyncClient,
+    since_ts: Optional[datetime] = None,
+    until_ts: Optional[datetime] = None,
+    sensor_id: Optional[int] = None,
+    limit: int = 100,
+    offset: int = 0,
+    order: str = "asc",
+) -> tuple[list[dict], int]:
+    """List readings from Supabase with pagination and filters."""
+    query = supabase.table("readings").select("*", count="exact")
+
+    if since_ts:
+        query = query.gte("ts", since_ts.isoformat())
+    if until_ts:
+        query = query.lt("ts", until_ts.isoformat())
+    if sensor_id is not None:
+        query = query.eq("sensor_id", sensor_id)
+
+    query = query.order("ts", desc=(order.lower() == "desc"))
+    query = query.range(offset, offset + limit - 1)
+
+    result = await query.execute()
+    return result.data, result.count or 0
+
+
+async def get_latest_reading_supabase(
+    supabase: AsyncClient, sensor_id: Optional[int] = None
+) -> list[dict]:
+    """Get latest reading per sensor from Supabase."""
+    # Supabase doesn't have native group by, so we fetch recent readings and dedupe
+    query = supabase.table("readings").select("*").order("ts", desc=True).limit(1000)
+
+    if sensor_id is not None:
+        query = query.eq("sensor_id", sensor_id)
+
+    result = await query.execute()
+
+    # Dedupe to get latest per sensor
+    latest_by_sensor = {}
+    for reading in result.data:
+        sid = reading["sensor_id"]
+        if sid not in latest_by_sensor:
+            latest_by_sensor[sid] = reading
+
+    # Return in the expected format
+    return [
+        {"sensor_id": sid, "latest_reading": reading}
+        for sid, reading in latest_by_sensor.items()
+    ]
+
+
+async def get_rolling_averages_supabase(
+    supabase: AsyncClient,
+    metric_name: str,
+    since_ts: Optional[datetime] = None,
+    until_ts: Optional[datetime] = None,
+    sensor_id: Optional[int] = None,
+) -> list[dict]:
+    """Calculate rolling averages for a metric from Supabase."""
+    query = supabase.table("readings").select("*")
+
+    if since_ts:
+        query = query.gte("ts", since_ts.isoformat())
+    if until_ts:
+        query = query.lt("ts", until_ts.isoformat())
+    if sensor_id is not None:
+        query = query.eq("sensor_id", sensor_id)
+
+    result = await query.execute()
+
+    # Group by sensor and calculate averages
+    sensor_values: dict[int, list[float]] = {}
+    for reading in result.data:
+        sid = reading["sensor_id"]
+        metrics = reading.get("metrics", {})
+        if metric_name in metrics:
+            value = metrics[metric_name]
+            if isinstance(value, (int, float)):
+                if sid not in sensor_values:
+                    sensor_values[sid] = []
+                sensor_values[sid].append(float(value))
+
+    # Calculate averages
+    return [
+        {
+            "sensor_id": sid,
+            "metric": metric_name,
+            "average": sum(values) / len(values) if values else None,
+        }
+        for sid, values in sensor_values.items()
+    ]
+
+
+# Supabase Write
+
+
+async def create_ml_reading_supabase(
+    supabase: AsyncClient, sensor_id: int, ts: datetime, metrics: dict
+) -> dict:
+    """Insert single ML reading to Supabase (production data)."""
+    data = {"sensor_id": sensor_id, "ts": ts.isoformat(), "metrics": metrics}
+    result = await supabase.table("readings").insert(data).execute()
+    return result.data[0]
+
+
+async def bulk_create_ml_readings_supabase(
+    supabase: AsyncClient, readings_data: list[dict]
+) -> int:
+    """Bulk insert ML readings to Supabase. Returns count of inserted readings."""
+    data = [
+        {
+            "sensor_id": r["sensor_id"],
+            "ts": r["ts"].isoformat() if isinstance(r["ts"], datetime) else r["ts"],
+            "metrics": r["metrics"],
+        }
+        for r in readings_data
+    ]
+    result = await supabase.table("readings").insert(data).execute()
+    return len(result.data)
+
+
+async def create_training_reading_postgres(
+    db: AsyncSession, sensor_id: int, ts: datetime, metrics: dict
+) -> Reading:
+    """Insert single training reading to Postgres (training data)."""
+    reading = Reading(sensor_id=sensor_id, ts=ts, metrics=metrics)
+    db.add(reading)
+    await db.commit()
+    await db.refresh(reading)
+    return reading
+
+
+async def bulk_create_training_readings_postgres(
+    db: AsyncSession, readings_data: list[dict]
+) -> int:
+    """Bulk insert training readings to Postgres. Returns count of inserted readings."""
+    readings = [
+        Reading(
+            sensor_id=data["sensor_id"],
+            ts=data["ts"],
+            metrics=data["metrics"],
+        )
+        for data in readings_data
+    ]
+    db.add_all(readings)
+    await db.commit()
+    return len(readings)
+
+
+# Sync Repository
 
 
 def create_reading(db: Session, sensor_id: int, ts: datetime, metrics: dict) -> Reading:

@@ -2,7 +2,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from supabase import Client, create_client
 
 from .controllers.v1 import reading_router as reading_router_v1
 from .controllers.v1 import sensor_router as sensor_router_v1
@@ -19,10 +18,8 @@ from .seed import seed_database
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialize database on startup."""
-    # Create tables
     init_db()
 
-    # Seed with initial data
     db = next(get_db())
     try:
         seed_database(db)
@@ -32,13 +29,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-# Get settings
 settings = get_settings()
-
-# Initialize Supabase client
-supabase: Client | None = None
-if settings.supabase_url and settings.supabase_key:
-    supabase = create_client(settings.supabase_url, settings.supabase_key)
 
 # Create FastAPI app
 app = FastAPI(

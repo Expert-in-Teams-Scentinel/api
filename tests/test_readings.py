@@ -1,5 +1,5 @@
 def test_ingest_reading(client, sample_enose_sensor):
-    """Test ingesting a single reading."""
+    """Test ingesting a single reading to Supabase (production)."""
     reading_data = {
         "sensor_id": sample_enose_sensor.id,
         "ts": "2025-10-22T10:00:00Z",
@@ -18,13 +18,16 @@ def test_ingest_reading(client, sample_enose_sensor):
     assert response.status_code == 201
     data = response.json()
     assert data["sensor_id"] == reading_data["sensor_id"]
-    assert data["ts"] == reading_data["ts"]
+    # Compare timestamps flexibly (Z and +00:00 are equivalent)
+    assert data["ts"].replace("+00:00", "Z") == reading_data["ts"] or data[
+        "ts"
+    ] == reading_data["ts"].replace("Z", "+00:00")
     assert data["metrics"] == reading_data["metrics"]
     assert "id" in data
 
 
 def test_ingest_bulk_readings(client, sample_enose_sensor):
-    """Test ingesting multiple readings at once."""
+    """Test ingesting multiple readings to Supabase at once."""
     bulk_data = {
         "readings": [
             {
@@ -74,8 +77,8 @@ def test_ingest_bulk_readings(client, sample_enose_sensor):
 
 
 def test_query_readings(client, sample_enose_sensor):
-    """Test querying readings by timestamp."""
-    # First, ingest some readings
+    """Test querying readings by timestamp from Supabase."""
+    # First, ingest some readings to Supabase
     readings = [
         {
             "sensor_id": sample_enose_sensor.id,
@@ -119,8 +122,8 @@ def test_query_readings(client, sample_enose_sensor):
 def test_query_readings_with_sensor_filter(
     client, sample_enose_sensor, sample_clip_sensor
 ):
-    """Test querying readings filtered by sensor ID."""
-    # Ingest readings for different sensors
+    """Test querying readings filtered by sensor ID from Supabase."""
+    # Ingest readings for different sensors to Supabase
     client.post(
         "/api/v2/readings",
         json={
@@ -153,7 +156,7 @@ def test_query_readings_with_sensor_filter(
         },
     )
 
-    # Query only e-nose readings
+    # Query only e-nose readings from Supabase
     response = client.get(
         f"/api/v2/readings?since=2025-10-22T09:00:00Z&sensor_id={sample_enose_sensor.id}"
     )
@@ -167,8 +170,8 @@ def test_query_readings_with_sensor_filter(
 
 
 def test_readings_pagination_limit_and_offset(client, sample_enose_sensor):
-    """Test pagination with limit and offset parameters."""
-    # Create 10 readings
+    """Test pagination with limit and offset parameters from Supabase."""
+    # Create 10 readings in Supabase
     for i in range(10):
         client.post(
             "/api/v2/readings",
@@ -205,8 +208,8 @@ def test_readings_pagination_limit_and_offset(client, sample_enose_sensor):
 
 
 def test_readings_pagination_order(client, sample_enose_sensor):
-    """Test ordering readings by timestamp."""
-    # Create readings with specific timestamps
+    """Test ordering readings by timestamp from Supabase."""
+    # Create readings with specific timestamps in Supabase
     timestamps = [
         "2025-10-22T10:00:00Z",
         "2025-10-22T10:05:00Z",
@@ -237,8 +240,8 @@ def test_readings_pagination_order(client, sample_enose_sensor):
 
 
 def test_readings_pagination_until_parameter(client, sample_enose_sensor):
-    """Test filtering readings by until timestamp."""
-    # Create readings at different times
+    """Test filtering readings by until timestamp from Supabase."""
+    # Create readings at different times in Supabase
     client.post(
         "/api/v2/readings",
         json={
@@ -277,8 +280,8 @@ def test_readings_pagination_until_parameter(client, sample_enose_sensor):
 
 
 def test_latest_reading_per_sensor(client, sample_enose_sensor, sample_clip_sensor):
-    """Test getting the latest reading for each sensor."""
-    # Create multiple readings for each sensor
+    """Test getting the latest reading for each sensor from Supabase."""
+    # Create multiple readings for each sensor in Supabase
     client.post(
         "/api/v2/readings",
         json={
@@ -313,21 +316,23 @@ def test_latest_reading_per_sensor(client, sample_enose_sensor, sample_clip_sens
     assert sample_enose_sensor.id in sensor_ids
     assert sample_clip_sensor.id in sensor_ids
 
-    # Verify latest timestamps
+    # Verify latest timestamps (allow for Z/+00:00 format difference)
     for item in data:
         if item["sensor_id"] == sample_enose_sensor.id:
-            assert item["latest_reading"]["ts"] == "2025-10-22T12:00:00Z"
+            ts = item["latest_reading"]["ts"].replace("+00:00", "Z")
+            assert ts == "2025-10-22T12:00:00Z"
             assert item["latest_reading"]["metrics"]["value"] == 200
         elif item["sensor_id"] == sample_clip_sensor.id:
-            assert item["latest_reading"]["ts"] == "2025-10-22T11:00:00Z"
+            ts = item["latest_reading"]["ts"].replace("+00:00", "Z")
+            assert ts == "2025-10-22T11:00:00Z"
             assert item["latest_reading"]["metrics"]["value"] == 150
 
 
 def test_latest_reading_with_sensor_filter(
     client, sample_enose_sensor, sample_clip_sensor
 ):
-    """Test getting latest reading for a specific sensor."""
-    # Create readings
+    """Test getting latest reading for a specific sensor from Supabase."""
+    # Create readings in Supabase
     client.post(
         "/api/v2/readings",
         json={
@@ -354,8 +359,8 @@ def test_latest_reading_with_sensor_filter(
 
 
 def test_rolling_averages_basic(client, sample_enose_sensor):
-    """Test calculating rolling averages for a metric."""
-    # Create readings with numeric metric
+    """Test calculating rolling averages for a metric from Supabase."""
+    # Create readings with numeric metric in Supabase
     for i in range(5):
         client.post(
             "/api/v2/readings",
@@ -381,8 +386,8 @@ def test_rolling_averages_basic(client, sample_enose_sensor):
 
 
 def test_rolling_averages_with_filters(client, sample_enose_sensor):
-    """Test rolling averages with time filters."""
-    # Create readings
+    """Test rolling averages with time filters from Supabase."""
+    # Create readings in Supabase
     client.post(
         "/api/v2/readings",
         json={
@@ -425,7 +430,7 @@ def test_rolling_averages_with_filters(client, sample_enose_sensor):
 
 def test_rolling_averages_non_numeric_metric(client, sample_enose_sensor):
     """Test that non-numeric metrics are skipped in averages."""
-    # Create readings with non-numeric metric
+    # Create reading with non-numeric metric in Supabase
     client.post(
         "/api/v2/readings",
         json={
@@ -448,7 +453,7 @@ def test_rolling_averages_non_numeric_metric(client, sample_enose_sensor):
 
 
 def test_datetime_format_in_response(client, sample_enose_sensor):
-    """Test that datetime fields are properly formatted in responses."""
+    """Test that datetime fields are properly formatted in responses from Supabase."""
     client.post(
         "/api/v2/readings",
         json={
