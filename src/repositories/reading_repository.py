@@ -338,3 +338,14 @@ def list_readings_since(
 def get_reading_by_id(db: Session, reading_id: int) -> Optional[Reading]:
     """Get a reading by ID."""
     return db.get(Reading, reading_id)
+
+
+async def get_training_readings(db: AsyncSession) -> list[Reading]:
+    """Get all readings that have a label in metrics (training data)."""
+    stmt = select(Reading)
+    result = await db.execute(stmt)
+    readings = result.scalars().all()
+
+    # Filter for those with 'action' in metrics
+    training_readings = [r for r in readings if r.metrics and "action" in r.metrics]
+    return training_readings

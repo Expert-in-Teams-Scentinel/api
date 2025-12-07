@@ -2,20 +2,34 @@
 import json
 import os
 import sys
-from pathlib import Path
 from collections import Counter
+from pathlib import Path
 
 import joblib
-from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
+    accuracy_score,
     classification_report,
     f1_score,
-    accuracy_score,
 )
-from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+
+def process_data(data: list[dict]):
+    X, y = [], []
+    for row in data:
+        metrics = row.get("metrics", {}) or {}
+        # Copy to avoid mutating original data
+        metrics = metrics.copy()
+        label = metrics.pop("action", None)
+        if label is None:
+            continue
+        X.append(metrics)
+        y.append(label)
+    return X, y
 
 
 def load_data(json_path: str):
@@ -26,15 +40,7 @@ def load_data(json_path: str):
     with json_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
 
-    X, y = [], []
-    for row in data:
-        metrics = row.get("metrics", {}) or {}
-        label = metrics.pop("action", None)
-        if label is None:
-            continue
-        X.append(metrics)
-        y.append(label)
-    return X, y
+    return process_data(data)
 
 
 def align_features(list_of_dicts):
@@ -82,32 +88,29 @@ def compute_weights(metrics_dict, model_names):
     scores = {name: metrics_dict[name]["score"] for name in model_names}
 
     min_pos = 1e-6
-    raw = {name: max(score if score is not None else 0.0, min_pos)
-           for name, score in scores.items()}
+    raw = {
+        name: max(score if score is not None else 0.0, min_pos)
+        for name, score in scores.items()
+    }
     total = sum(raw.values())
     weights = {name: raw[name] / total for name in model_names}
     return weights
 
 
-def main():
-    json_path = os.environ.get("READINGS_PATH", "readings.json")
-    out_dir = Path(os.environ.get("MODEL_DIR", "."))
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    # ---------- load data ----------
-    X_raw, y = load_data(json_path)
-
+def train_models(X_raw, y, out_dir: Path):
     if not X_raw:
-        print("No training data found (no metrics/action). Exiting.", file=sys.stderr)
-        sys.exit(1)
+        print("No training data found (no metrics/action).", file=sys.stderr)
+        return
 
-    print(f"Loaded {len(X_raw)} samples from {json_path}")
+    print(f"Loaded {len(X_raw)} samples")
     label_counts = Counter(y)
     print("Label distribution:", label_counts)
 
     print("\nExample data (first 2 samples):")
     for i, (metrics, label) in enumerate(zip(X_raw, y)):
-        print(f"Sample {i+1} → action='{label}' | metrics={json.dumps(metrics, indent=2)}")
+        print(
+            f"Sample {i + 1} → action='{label}' | metrics={json.dumps(metrics, indent=2)}"
+        )
         if i == 1:
             break
     print("---------------------------------------------")
@@ -128,8 +131,10 @@ def main():
         )
         can_evaluate = True
     else:
-        print("Not enough samples to create a reasonable test set. "
-              "Will train on full data and use equal weights.")
+        print(
+            "Not enough samples to create a reasonable test set. "
+            "Will train on full data and use equal weights."
+        )
         X_train, y_train = X, y
         X_test, y_test = None, None
         can_evaluate = False
@@ -149,7 +154,6 @@ def main():
             StandardScaler(with_mean=True, with_std=True),
             LogisticRegression(
                 max_iter=2000,
-                multi_class="multinomial",
                 class_weight="balanced",
                 solver="lbfgs",
                 random_state=42,
@@ -201,9 +205,7 @@ def main():
         acc = m["accuracy"]
         macro_f1 = m["macro_f1"]
         score = m["score"]
-        print(
-            f"| {name} | {fmt(acc)} | {fmt(macro_f1)} | {fmt(score)} | {w:.3f} |"
-        )
+        print(f"| {name} | {fmt(acc)} | {fmt(macro_f1)} | {fmt(score)} | {w:.3f} |")
     print("===============================================")
 
     print("\nModel bias weights (used in ensemble):")
@@ -236,7 +238,7 @@ def main():
 
     # ---------- save bundled artifact ----------
     bundle = {
-        "models": final_models,          # trained on full data
+        "models": final_models,  # trained on full data
         "feature_names": feature_names,
         "label_counts": dict(label_counts),
         "metrics": metrics,
@@ -258,6 +260,21 @@ def main():
     with report_path.open("w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     print(f"Saved metrics/weights report to {report_path}")
+
+
+def main():
+    json_path = os.environ.get("READINGS_PATH", "readings.json")
+    out_dir = Path(os.environ.get("MODEL_DIR", "."))
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # ---------- load data ----------
+    X_raw, y = load_data(json_path)
+
+    if not X_raw:
+        print("No training data found (no metrics/action). Exiting.", file=sys.stderr)
+        sys.exit(1)
+
+    train_models(X_raw, y, out_dir)
 
 
 if __name__ == "__main__":

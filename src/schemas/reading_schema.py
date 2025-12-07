@@ -48,11 +48,21 @@ class PaginatedReadingsResponse(BaseModel):
 class LatestReadingPerSensor(BaseModel):
     """Schema for latest reading per sensor."""
 
-    model_config = ConfigDict(from_attributes=True)
-
     sensor_id: int
     sensor_name: str
-    latest_reading: Optional[ReadingResponse] = None
+    latest_reading: Optional[ReadingResponse]
+
+
+class PredictRequest(BaseModel):
+    """Schema for prediction request."""
+
+    metrics: dict
+
+
+class BulkPredictRequest(BaseModel):
+    """Schema for bulk prediction request."""
+
+    readings: list[PredictRequest]
 
 
 class RollingAverageResponse(BaseModel):
