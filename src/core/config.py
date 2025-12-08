@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     # Supabase
     supabase_url: str = Field(default="", description="Supabase project URL")
     supabase_key: str = Field(default="", description="Supabase API key")
+    supabase_password: str = Field(default="", description="Supabase database password")
 
     @property
     def database_url(self) -> str:
