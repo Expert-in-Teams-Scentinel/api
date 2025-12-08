@@ -54,6 +54,21 @@ class Settings(BaseSettings):
             return database_url_env
         return f"postgresql://{self.postgres_user}:{self.postgres_password}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
 
+    @property
+    def supabase_database_url(self) -> str:
+        """Construct Supabase PostgreSQL connection string."""
+        if not self.supabase_url or not self.supabase_password:
+            return ""
+
+        # Extract project ref from URL (https://<project_ref>.supabase.co)
+        try:
+            # Handle cases with or without protocol
+            url_part = self.supabase_url.replace("https://", "").replace("http://", "")
+            project_ref = url_part.split(".")[0]
+            return f"postgresql://postgres:{self.supabase_password}@db.{project_ref}.supabase.co:5432/postgres"
+        except IndexError:
+            return ""
+
     def get_cors_origins_list(self) -> list[str]:
         """Parse CORS origins from comma-separated string."""
         return [origin.strip() for origin in self.cors_origins.split(",")]

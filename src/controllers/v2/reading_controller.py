@@ -4,7 +4,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from ...db import get_db
+from ...db import get_db, get_supabase_db
 from ...repositories import (
     bulk_create_incidents,
     bulk_create_readings,
@@ -30,7 +30,9 @@ router = APIRouter(prefix="/readings", tags=["readings"])
 
 @router.post("", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
 def ingest_reading(
-    reading_data: ReadingSchema, db: Session = Depends(get_db)
+    reading_data: ReadingSchema,
+    db: Session = Depends(get_db),
+    supabase_db: Session = Depends(get_supabase_db),
 ) -> ReadingResponse:
     """Ingest a single sensor reading."""
     reading = create_reading(
@@ -45,7 +47,7 @@ def ingest_reading(
         try:
             prediction = ml_service.predict_reading(reading_data.metrics)
             create_incident(
-                db=db,
+                db=supabase_db,
                 sensor_id=reading_data.sensor_id,
                 ts=reading_data.ts,
                 metrics=prediction,
@@ -61,7 +63,9 @@ def ingest_reading(
     "/bulk", response_model=BulkReadingResponse, status_code=status.HTTP_201_CREATED
 )
 def ingest_bulk_readings(
-    bulk_data: BulkReadingRequest, db: Session = Depends(get_db)
+    bulk_data: BulkReadingRequest,
+    db: Session = Depends(get_db),
+    supabase_db: Session = Depends(get_supabase_db),
 ) -> BulkReadingResponse:
     """Ingest multiple sensor readings."""
     readings = [
@@ -91,7 +95,7 @@ def ingest_bulk_readings(
                         "metrics": pred,
                     }
                 )
-            bulk_create_incidents(db, incidents_data)
+            bulk_create_incidents(supabase_db, incidents_data)
         except Exception as e:
             print(f"Bulk prediction failed: {e}")
 
