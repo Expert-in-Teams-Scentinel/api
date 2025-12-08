@@ -54,8 +54,7 @@ services:
       - APP_PORT=8000
       - CORS_ORIGINS=*
       - API_KEY=${API_KEY}
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_KEY=${SUPABASE_KEY}
+      - SUPABASE_PROJECT_REF=dvhxlrkdqvdesknxpmna
       - SUPABASE_PASSWORD=${SUPABASE_PASSWORD}
     depends_on:
       postgres:

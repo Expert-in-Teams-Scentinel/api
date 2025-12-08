@@ -13,6 +13,7 @@ from ...repositories import (
     get_latest_reading_per_sensor,
     get_rolling_averages,
     list_readings_paginated,
+    list_training_readings,
 )
 from ...schemas import (
     BulkReadingRequest,
@@ -100,6 +101,18 @@ def ingest_bulk_readings(
             print(f"Bulk prediction failed: {e}")
 
     return BulkReadingResponse(inserted=count)
+
+
+@router.get("/training", response_model=list[ReadingResponse])
+def list_training_data(
+    since: Optional[datetime] = Query(None, description="ISO 8601 timestamp"),
+    sensor_id: Optional[int] = Query(None, description="Filter by sensor ID"),
+    db: Session = Depends(get_db),
+) -> list[ReadingResponse]:
+    """List training data readings."""
+    since_str = since.isoformat() if since else None
+    readings = list_training_readings(db, since_ts=since_str, sensor_id=sensor_id)
+    return [ReadingResponse.model_validate(r) for r in readings]
 
 
 @router.get("", response_model=PaginatedReadingsResponse)
