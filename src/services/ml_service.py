@@ -66,6 +66,16 @@ class MLService:
             "vote_scores": vote_scores,
         }
 
+    def predict_readings(self, metrics_list: list[dict]) -> list[dict]:
+        """
+        Run predictions on a list of metrics.
+        Returns a list of results.
+        """
+        results = []
+        for metrics in metrics_list:
+            results.append(self.predict_reading(metrics))
+        return results
+
 
 # We use a singleton to avoid reloading the ML models on every time
 ml_service = MLService()

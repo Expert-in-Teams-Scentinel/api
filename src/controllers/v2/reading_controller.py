@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 
 from ...db import get_db
 from ...repositories import (
+    bulk_create_incidents,
     bulk_create_readings,
+    create_incident,
     create_reading,
     get_latest_reading_per_sensor,
     get_rolling_averages,
@@ -21,6 +23,7 @@ from ...schemas import (
     ReadingSchema,
     RollingAverageResponse,
 )
+from ...services.ml_service import ml_service
 
 router = APIRouter(prefix="/readings", tags=["readings"])
 
@@ -36,6 +39,21 @@ def ingest_reading(
         ts=reading_data.ts,
         metrics=reading_data.metrics,
     )
+
+    # Predict and create incident if not training data
+    if not reading_data.metrics.get("training"):
+        try:
+            prediction = ml_service.predict_reading(reading_data.metrics)
+            create_incident(
+                db=db,
+                sensor_id=reading_data.sensor_id,
+                ts=reading_data.ts,
+                metrics=prediction,
+            )
+        except Exception as e:
+            # Log error but continue
+            print(f"Prediction failed: {e}")
+
     return ReadingResponse.model_validate(reading)
 
 
@@ -51,6 +69,32 @@ def ingest_bulk_readings(
         for r in bulk_data.readings
     ]
     count = bulk_create_readings(db, readings)
+
+    # Bulk predict and create incidents
+    metrics_to_predict = []
+    readings_to_predict = []
+
+    for r in bulk_data.readings:
+        if not r.metrics.get("training"):
+            metrics_to_predict.append(r.metrics)
+            readings_to_predict.append(r)
+
+    if metrics_to_predict:
+        try:
+            predictions = ml_service.predict_readings(metrics_to_predict)
+            incidents_data = []
+            for r, pred in zip(readings_to_predict, predictions):
+                incidents_data.append(
+                    {
+                        "sensor_id": r.sensor_id,
+                        "ts": r.ts,
+                        "metrics": pred,
+                    }
+                )
+            bulk_create_incidents(db, incidents_data)
+        except Exception as e:
+            print(f"Bulk prediction failed: {e}")
+
     return BulkReadingResponse(inserted=count)
 
 

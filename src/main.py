@@ -6,7 +6,6 @@ from supabase import Client, create_client
 
 from .controllers.v1 import reading_router as reading_router_v1
 from .controllers.v1 import sensor_router as sensor_router_v1
-from .controllers.v2 import ml_router as ml_router_v2
 from .controllers.v2 import reading_router as reading_router_v2
 from .controllers.v2 import room_router as room_router_v2
 from .controllers.v2 import sensor_router as sensor_router_v2
@@ -72,7 +71,4 @@ app.include_router(
 )
 app.include_router(
     room_router_v2, prefix="/api/v2", dependencies=[Depends(validate_api_key)]
-)
-app.include_router(
-    ml_router_v2, prefix="/api/v2", dependencies=[Depends(validate_api_key)]
 )
