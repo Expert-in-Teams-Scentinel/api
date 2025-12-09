@@ -3,8 +3,6 @@ services:
     image: traefik:v3.2
     container_name: traefik
     restart: unless-stopped
-    environment:
-      - DOCKER_API_VERSION=1.44
     ports:
       - "80:80"
       - "443:443"
@@ -13,6 +11,8 @@ services:
     command:
       - "--providers.docker=true"
       - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.endpoint=unix:///var/run/docker.sock"
+      - "--providers.docker.network=api_web"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
       - "--api.dashboard=true"
@@ -22,8 +22,6 @@ services:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=Host(`routing.scentinel.site`)"
       - "traefik.http.routers.dashboard.service=api@internal"
-      - "traefik.http.routers.dashboard.middlewares=auth"
-      - "traefik.http.middlewares.auth.basicauth.users=user:$$2y$$05$$fuq/oxPwwDT.IbKP0Tei1.maUc6YSWpC/kyisNRw5R0kjd2KkQRva"
 
   postgres:
     image: postgres:16-alpine
