@@ -64,11 +64,6 @@ services:
       - "traefik.http.routers.fastapi.entrypoints=web"
       - "traefik.http.services.fastapi.loadbalancer.server.port=8000"
 
-      # Optional HTTPS router (direct HTTPS access)
-      - "traefik.http.routers.fastapi-secure.rule=Host(`api.scentinel.site`)"
-      - "traefik.http.routers.fastapi-secure.entrypoints=websecure"
-      - "traefik.http.routers.fastapi-secure.service=fastapi"
-
 volumes:
   postgres_data:
 
