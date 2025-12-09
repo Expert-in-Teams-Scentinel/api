@@ -1,3 +1,4 @@
+import logging
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
@@ -20,6 +21,7 @@ from ...schemas import (
 from ...services.ml_service import ml_service
 
 router = APIRouter(prefix="/readings", tags=["readings"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
@@ -48,7 +50,7 @@ def ingest_reading(
             )
         except Exception as e:
             # Log error but continue
-            print(f"Prediction failed: {e}")
+            logger.error(f"Prediction failed: {e}")
 
     return ReadingResponse.model_validate(reading)
 
@@ -91,7 +93,7 @@ def ingest_bulk_readings(
                 )
             bulk_create_incidents(supabase_db, incidents_data)
         except Exception as e:
-            print(f"Bulk prediction failed: {e}")
+            logger.error(f"Bulk prediction failed: {e}")
 
     return BulkReadingResponse(inserted=count)
 

@@ -11,7 +11,7 @@ def create_incident(
 ) -> Incident:
     """Create a single incident."""
     # Ensure ts is string if model expects string
-    ts_str = ts.isoformat() if isinstance(ts, datetime) else str(ts)
+    ts_str = ts if isinstance(ts, str) else ts.isoformat()
     incident = Incident(sensor_id=sensor_id, ts=ts_str, metrics=metrics)
     db.add(incident)
     db.commit()
@@ -24,7 +24,7 @@ def bulk_create_incidents(db: Session, incidents_data: List[Dict[str, Any]]) -> 
     incidents = []
     for data in incidents_data:
         ts = data["ts"]
-        ts_str = ts.isoformat() if isinstance(ts, datetime) else str(ts)
+        ts_str = ts if isinstance(ts, str) else ts.isoformat()
         incidents.append(
             Incident(
                 sensor_id=data["sensor_id"],
