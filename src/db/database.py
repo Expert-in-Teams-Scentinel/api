@@ -1,8 +1,6 @@
-import socket
 from typing import Generator
 
 from sqlalchemy import create_engine
-from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from ..core.config import get_settings
@@ -25,21 +23,10 @@ supabase_engine = None
 SupabaseSessionLocal = None
 
 if settings.supabase_database_url:
-    connect_args = {}
-    try:
-        # Force IPv4 resolution to avoid Docker IPv6 issues
-        url_obj = make_url(settings.supabase_database_url)
-        if url_obj.host:
-            ip = socket.gethostbyname(url_obj.host)
-            connect_args["hostaddr"] = ip
-    except Exception:
-        pass
-
     supabase_engine = create_engine(
         settings.supabase_database_url,
         echo=False,
         pool_pre_ping=True,
-        connect_args=connect_args,
     )
     SupabaseSessionLocal = sessionmaker(
         autocommit=False, autoflush=False, bind=supabase_engine
