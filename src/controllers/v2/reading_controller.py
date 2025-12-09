@@ -51,9 +51,9 @@ def ingest_reading(
             prediction = ml_service.predict_reading(reading_data.metrics)
             create_incident(
                 db=supabase_db,
-                sensor_id=reading_data.sensor_id,
-                ts=reading_data.ts,
-                metrics=prediction,
+                triggered_at=reading_data.ts,
+                status="triggered",
+                room_id="3462e455-1f3d-4cee-bedb-9771cacf7b32",
             )
         except Exception as e:
             # Log error but continue
@@ -93,9 +93,9 @@ def ingest_bulk_readings(
             for r, pred in zip(readings_to_predict, predictions):
                 incidents_data.append(
                     {
-                        "sensor_id": r.sensor_id,
-                        "ts": r.ts,
-                        "metrics": pred,
+                        "triggered_at": r.ts,
+                        "status": "triggered",
+                        "room_id": "3462e455-1f3d-4cee-bedb-9771cacf7b32",
                     }
                 )
             bulk_create_incidents(supabase_db, incidents_data)
