@@ -1,4 +1,4 @@
-name: Deploy to VPS. v15
+name: Deploy to VPS. v17
 on:
   push:
     branches:
@@ -33,10 +33,9 @@ jobs:
 
             # Configure git and pull
             git remote set-url origin https://$GH_TOKEN@github.com/Expert-in-Teams-Scentinel/api.git
-            git pull origin main
 
-            # Get IPv4 address for Supabase
-            DB_IP=$(host -4 db.dvhxlrkdqvdesknxpmna.supabase.co | awk '/has address/ {print $4}' | head -1)
+            git fetch origin main
+            git reset --hard origin/main
 
             # Create .env file with IPv4
             cat > .env << EOF
