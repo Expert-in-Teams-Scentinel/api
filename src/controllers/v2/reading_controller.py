@@ -34,12 +34,12 @@ logger = logging.getLogger(__name__)
 @router.post("", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
 def ingest_reading(
     reading_data: ReadingSchema,
-    # db: Session = Depends(get_db),
+    db: Session = Depends(get_db),
     supabase_db: Session = Depends(get_supabase_db),
 ) -> ReadingResponse:
     """Ingest a single sensor reading."""
     reading = create_reading(
-        # db=db,
+        db=db,
         sensor_id=reading_data.sensor_id,
         ts=reading_data.ts,
         metrics=reading_data.metrics,
@@ -48,20 +48,13 @@ def ingest_reading(
     # Predict and create incident if not training data
     if not reading_data.metrics.get("training"):
         try:
-            # prediction = ml_service.predict_reading(reading_data.metrics)
-
-            supabase_db.table("incidents").insert({
-                "triggered_at": reading_data.ts,
-                "status": "triggered",
-                "room_id": "a2222222-2222-2222-2222-222222222222"
-            }).execute()
-        
-            # create_incident(
-            #     db=supabase_db,
-            #     sensor_id=reading_data.sensor_id,
-            #     ts=reading_data.ts,
-            #     metrics=prediction,
-            # )
+            prediction = ml_service.predict_reading(reading_data.metrics)
+            create_incident(
+                db=supabase_db,
+                sensor_id=reading_data.sensor_id,
+                ts=reading_data.ts,
+                metrics=prediction,
+            )
         except Exception as e:
             # Log error but continue
             logger.error(f"Prediction failed: {e}")
