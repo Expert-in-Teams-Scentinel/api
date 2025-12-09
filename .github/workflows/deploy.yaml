@@ -1,4 +1,4 @@
-name: Deploy to VPS. v9
+name: Deploy to VPS. v11
 on:
   push:
     branches:
@@ -31,14 +31,16 @@ jobs:
 
             cd ~/scentinel/api
 
-            # Configure git to use token for pulls
+            # Configure git and pull
             git remote set-url origin https://$GH_TOKEN@github.com/Expert-in-Teams-Scentinel/api.git
-
-            # Pull latest code
             git pull origin main
 
-            # Create .env file
+            # Get IPv4 address for Supabase
+            DB_IP=$(host -4 db.dvhxlrkdqvdesknxpmna.supabase.co | awk '/has address/ {print $4}' | head -1)
+
+            # Create .env file with IPv4
             cat > .env << EOF
+            DATABASE_URL=postgresql://postgres:$SUPABASE_PASSWORD@$DB_IP:5432/postgres
             POSTGRES_PASSWORD=$POSTGRES_PASSWORD
             API_KEY=$API_KEY
             SUPERUSER_API_KEY=$SUPERUSER_API_KEY
