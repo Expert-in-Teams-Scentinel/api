@@ -1,7 +1,19 @@
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+
+
+def normalize_datetime(v):
+    """Normalize datetime string from DB."""
+    if isinstance(v, str):
+        # Handle '2025-10-23 19:00:00+00' format by replacing space with T
+        if " " in v and "T" not in v:
+            v = v.replace(" ", "T")
+        # Handle +00 timezone suffix which might be causing issues
+        if v.endswith("+00"):
+            v = v + ":00"
+    return v
 
 
 class ReadingSchema(BaseModel):
@@ -19,7 +31,7 @@ class ReadingResponse(BaseModel):
 
     id: int
     sensor_id: int
-    ts: datetime
+    ts: Annotated[datetime, BeforeValidator(normalize_datetime)]
     metrics: dict
 
 
