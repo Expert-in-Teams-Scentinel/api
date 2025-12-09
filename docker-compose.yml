@@ -46,7 +46,7 @@ services:
     container_name: scentinel-api
     restart: unless-stopped
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_URL=postgresql://scentinel:${POSTGRES_PASSWORD}@postgres:5432/scentinel_db
       - SUPABASE_DATABASE_URL=${SUPABASE_DATABASE_URL}
       - APP_PORT=8000
       - CORS_ORIGINS=*
