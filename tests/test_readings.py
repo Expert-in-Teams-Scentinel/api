@@ -467,3 +467,120 @@ def test_datetime_format_in_response(client, sample_enose_sensor):
     ts = data[0]["ts"]
     assert isinstance(ts, str)
     assert "T" in ts  # ISO format contains 'T' separator
+
+
+def test_ingest_reading_v1(client, sample_enose_sensor):
+    """Test ingesting a single reading v1."""
+    reading_data = {
+        "sensor_id": sample_enose_sensor.id,
+        "ts": "2025-10-22T10:00:00Z",
+        "metrics": {
+            "data1": 300,
+            "action": 1,
+        },
+    }
+
+    response = client.post("/api/v1/readings", json=reading_data)
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["sensor_id"] == reading_data["sensor_id"]
+    assert data["ts"] == reading_data["ts"]
+    assert data["metrics"] == reading_data["metrics"]
+    assert "id" in data
+
+
+def test_list_readings_v1(client, sample_enose_sensor):
+    """Test listing readings v1."""
+    # Ingest a reading first
+    reading_data = {
+        "sensor_id": sample_enose_sensor.id,
+        "ts": "2025-10-22T10:00:00Z",
+        "metrics": {"data1": 300},
+    }
+    client.post("/api/v1/readings", json=reading_data)
+
+    response = client.get("/api/v1/readings")
+    assert response.status_code == 200
+    data = response.json()
+    assert isinstance(data, list)
+    assert len(data) >= 1
+    assert data[0]["sensor_id"] == sample_enose_sensor.id
+
+
+def test_ingest_bulk_readings_v1(client, sample_enose_sensor):
+    """Test ingesting multiple readings at once v1."""
+    bulk_data = {
+        "readings": [
+            {
+                "sensor_id": sample_enose_sensor.id,
+                "ts": "2025-10-22T10:00:00Z",
+                "metrics": {"data1": 300},
+            },
+            {
+                "sensor_id": sample_enose_sensor.id,
+                "ts": "2025-10-22T10:01:00Z",
+                "metrics": {"data1": 320},
+            },
+        ]
+    }
+
+    response = client.post("/api/v1/readings/bulk", json=bulk_data)
+
+    assert response.status_code == 201
+    data = response.json()
+    assert data["inserted"] == 2
+
+
+def test_list_training_readings(client, sample_enose_sensor):
+    """Test listing training readings."""
+    # Ingest a training reading
+    reading_data = {
+        "sensor_id": sample_enose_sensor.id,
+        "ts": "2025-10-22T10:00:00Z",
+        "metrics": {"data1": 300, "training": True},
+    }
+    client.post("/api/v2/readings", json=reading_data)
+
+    response = client.get("/api/v2/readings/training")
+    assert response.status_code == 200
+    data = response.json()
+    assert isinstance(data, list)
+    # Note: The response format might depend on implementation, assuming list of readings
+    # If it returns paginated response, this assertion might need adjustment.
+    # Based on list_training_readings in controller, it returns list[ReadingResponse]
+    assert len(data) >= 1
+    assert data[0]["metrics"].get("training") is True
+
+
+def test_get_latest_readings(client, sample_enose_sensor):
+    """Test getting latest readings."""
+    # Ingest some readings
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:00:00Z",
+            "metrics": {"val": 1},
+        },
+    )
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:01:00Z",
+            "metrics": {"val": 2},
+        },
+    )
+
+    response = client.get("/api/v2/readings/latest")
+    assert response.status_code == 200
+    data = response.json()
+    assert isinstance(data, list)
+
+    # Find our sensor in the list
+    sensor_latest = next(
+        (item for item in data if item["sensor_id"] == sample_enose_sensor.id), None
+    )
+    assert sensor_latest is not None
+    assert sensor_latest["latest_reading"]["metrics"]["val"] == 2

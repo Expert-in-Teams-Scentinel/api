@@ -8,7 +8,21 @@ from ..models import Reading, Sensor
 
 
 def create_reading(db: Session, sensor_id: int, ts: datetime, metrics: dict) -> Reading:
-    """Create a single sensor reading."""
+    """Create a single sensor reading. Auto-creates sensor if missing."""
+    # Check if sensor exists
+    sensor = db.get(Sensor, sensor_id)
+    if not sensor:
+        # Create sensor if it doesn't exist
+        # We need default values for name and kind since they are not nullable
+        sensor = Sensor(
+            id=sensor_id,
+            name=f"Unknown Sensor {sensor_id}",
+            kind="room_enose",  # Default kind
+            meta={},
+        )
+        db.add(sensor)
+        db.commit()
+
     reading = Reading(sensor_id=sensor_id, ts=ts, metrics=metrics)
     db.add(reading)
     db.commit()
@@ -18,6 +32,32 @@ def create_reading(db: Session, sensor_id: int, ts: datetime, metrics: dict) -> 
 
 def bulk_create_readings(db: Session, readings_data: list[dict]) -> int:
     """Bulk create multiple readings. Returns count of inserted readings."""
+    # Identify all unique sensor_ids in the input
+    sensor_ids = {data["sensor_id"] for data in readings_data}
+
+    # Find which ones already exist
+    existing_sensors = (
+        db.execute(select(Sensor.id).where(Sensor.id.in_(sensor_ids))).scalars().all()
+    )
+    existing_sensor_ids = set(existing_sensors)
+
+    # Determine missing sensor IDs
+    missing_sensor_ids = sensor_ids - existing_sensor_ids
+
+    # Create missing sensors
+    if missing_sensor_ids:
+        new_sensors = [
+            Sensor(
+                id=sid,
+                name=f"Unknown Sensor {sid}",
+                kind="room_enose",
+                meta={},
+            )
+            for sid in missing_sensor_ids
+        ]
+        db.add_all(new_sensors)
+        db.commit()
+
     readings = [
         Reading(
             sensor_id=data["sensor_id"],
