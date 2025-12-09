@@ -60,4 +60,5 @@ jobs:
           API_KEY: ${{ secrets.API_KEY }}
           SUPERUSER_API_KEY: ${{ secrets.SUPERUSER_API_KEY }}
           SUPABASE_PASSWORD: ${{ secrets.SUPABASE_PASSWORD }}
+          SUPABASE_DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
