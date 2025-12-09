@@ -48,20 +48,20 @@ def ingest_reading(
     # Predict and create incident if not training data
     if not reading_data.metrics.get("training"):
         try:
-            prediction = ml_service.predict_reading(reading_data.metrics)
-            
+            # prediction = ml_service.predict_reading(reading_data.metrics)
+
             supabase_db.table("incidents").insert({
                 "triggered_at": reading_data.ts,
                 "status": "triggered",
                 "room_id": "a2222222-2222-2222-2222-222222222222"
             }).execute()
         
-            create_incident(
-                db=supabase_db,
-                sensor_id=reading_data.sensor_id,
-                ts=reading_data.ts,
-                metrics=prediction,
-            )
+            # create_incident(
+            #     db=supabase_db,
+            #     sensor_id=reading_data.sensor_id,
+            #     ts=reading_data.ts,
+            #     metrics=prediction,
+            # )
         except Exception as e:
             # Log error but continue
             logger.error(f"Prediction failed: {e}")
