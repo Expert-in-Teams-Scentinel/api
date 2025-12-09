@@ -1,4 +1,4 @@
-name: Deploy to VPS. v8
+name: Deploy to VPS. v9
 on:
   push:
     branches:
@@ -31,14 +31,13 @@ jobs:
 
             cd ~/scentinel/api
 
-            # Configure git to use token for pulls
+            # Configure git and pull
             git remote set-url origin https://$GH_TOKEN@github.com/Expert-in-Teams-Scentinel/api.git
-
-            # Pull latest code
             git pull origin main
 
-            # Create .env file
+            # Create .env file with DATABASE_URL
             cat > .env << EOF
+            DATABASE_URL=postgresql://postgres:$POSTGRES_PASSWORD@db.dvhxlrkdqvdesknxpmna.supabase.co:5432/postgres
             POSTGRES_PASSWORD=$POSTGRES_PASSWORD
             API_KEY=$API_KEY
             SUPERUSER_API_KEY=$SUPERUSER_API_KEY
