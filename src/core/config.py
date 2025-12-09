@@ -1,5 +1,6 @@
 import os
 from functools import lru_cache
+from urllib.parse import quote_plus
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -61,7 +62,7 @@ class Settings(BaseSettings):
         if not self.supabase_project_ref or not self.supabase_password:
             return ""
 
-        return f"postgresql://postgres.{self.supabase_project_ref}:{self.supabase_password}@aws-0-eu-west-2.pooler.supabase.com:5432/postgres"
+        return f"postgresql://postgres.{self.supabase_project_ref}:{quote_plus(self.supabase_password)}@aws-0-eu-west-2.pooler.supabase.com:5432/postgres"
 
     def get_cors_origins_list(self) -> list[str]:
         """Parse CORS origins from comma-separated string."""
