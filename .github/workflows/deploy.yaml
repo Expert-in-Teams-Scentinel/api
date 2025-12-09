@@ -1,14 +1,11 @@
 name: Deploy to VPS
-
 on:
   push:
     branches:
       - main
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1.0.0
@@ -16,8 +13,17 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          envs: POSTGRES_PASSWORD,API_KEY,SUPERUSER_API_KEY,SUPABASE_PASSWORD
           script: |
             cd ~/scentinel/api
+
+            # Create .env file from secrets
+            cat > .env << EOF
+            POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+            API_KEY=$API_KEY
+            SUPERUSER_API_KEY=$SUPERUSER_API_KEY
+            SUPABASE_PASSWORD=$SUPABASE_PASSWORD
+            EOF
 
             # Configure git to use the correct SSH key
             export GIT_SSH_COMMAND="ssh -i ~/.ssh/github_vps -o StrictHostKeyChecking=no"
@@ -35,3 +41,8 @@ jobs:
             # Check logs
             sleep 5
             docker logs scentinel-api --tail 50
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          API_KEY: ${{ secrets.API_KEY }}
+          SUPERUSER_API_KEY: ${{ secrets.SUPERUSER_API_KEY }}
+          SUPABASE_PASSWORD: ${{ secrets.SUPABASE_PASSWORD }}
