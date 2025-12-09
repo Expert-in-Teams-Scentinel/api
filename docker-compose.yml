@@ -46,17 +46,12 @@ services:
     container_name: scentinel-api
     restart: unless-stopped
     environment:
-      - POSTGRES_USER=scentinel
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_HOST=postgres
-      - POSTGRES_PORT=5432
-      - POSTGRES_NAME=scentinel_db
+      - DATABASE_URL=${DATABASE_URL}
+      - SUPABASE_DATABASE_URL=${SUPABASE_DATABASE_URL}
       - APP_PORT=8000
       - CORS_ORIGINS=*
       - API_KEY=${API_KEY}
       - SUPERUSER_API_KEY=${SUPERUSER_API_KEY}
-      - SUPABASE_PROJECT_REF=dvhxlrkdqvdesknxpmna
-      - SUPABASE_PASSWORD=${SUPABASE_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy
