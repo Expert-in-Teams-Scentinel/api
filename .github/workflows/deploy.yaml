@@ -1,4 +1,4 @@
-name: Deploy to VPS. v5
+name: Deploy to VPS. v6
 on:
   push:
     branches:
@@ -15,7 +15,24 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           envs: POSTGRES_PASSWORD,API_KEY,SUPERUSER_API_KEY,SUPABASE_PASSWORD
           script: |
+            # Install Docker if not present
+            if ! command -v docker &> /dev/null; then
+              curl -fsSL https://get.docker.com -o get-docker.sh
+              sh get-docker.sh
+              rm get-docker.sh
+            fi
+
+            # Clone repo if not exists, otherwise pull
+            if [ ! -d ~/scentinel/api ]; then
+              mkdir -p ~/scentinel
+              cd ~/scentinel
+              git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git api
+            fi
+
             cd ~/scentinel/api
+
+            # Pull latest code
+            git pull origin main
 
             # Create .env file
             cat > .env << EOF
@@ -24,9 +41,6 @@ jobs:
             SUPERUSER_API_KEY=$SUPERUSER_API_KEY
             SUPABASE_PASSWORD=$SUPABASE_PASSWORD
             EOF
-
-            # Pull latest code
-            git pull origin main
 
             # Rebuild containers
             docker compose down
