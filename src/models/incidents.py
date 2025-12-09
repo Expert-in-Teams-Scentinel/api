@@ -11,7 +11,8 @@ from .base import Base
 class Incident(Base):
     __tablename__ = "incidents"
 
-    uuid: Mapped[str] = mapped_column(
+    id: Mapped[str] = mapped_column(
+        "id",
         UUID(as_uuid=False),
         primary_key=True,
         default=lambda: str(uuid4()),
