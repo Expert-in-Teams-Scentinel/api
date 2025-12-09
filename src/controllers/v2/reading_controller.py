@@ -34,12 +34,12 @@ logger = logging.getLogger(__name__)
 @router.post("", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
 def ingest_reading(
     reading_data: ReadingSchema,
-    db: Session = Depends(get_db),
+    # db: Session = Depends(get_db),
     supabase_db: Session = Depends(get_supabase_db),
 ) -> ReadingResponse:
     """Ingest a single sensor reading."""
     reading = create_reading(
-        db=db,
+        # db=db,
         sensor_id=reading_data.sensor_id,
         ts=reading_data.ts,
         metrics=reading_data.metrics,
