@@ -168,3 +168,30 @@ def list_readings_since(
     stmt = stmt.order_by(Reading.ts.asc())
 
     return list(db.execute(stmt).scalars().all())
+
+
+def get_reading_by_id(db: Session, reading_id: int) -> Optional[Reading]:
+    """Get a reading by ID."""
+    return db.get(Reading, reading_id)
+
+
+def list_training_readings(
+    db: Session,
+    since_ts: Optional[str] = None,
+    sensor_id: Optional[int] = None,
+) -> list[Reading]:
+    """List readings that are marked as training data."""
+    stmt = select(Reading)
+
+    if since_ts:
+        stmt = stmt.where(Reading.ts >= since_ts)
+
+    if sensor_id is not None:
+        stmt = stmt.where(Reading.sensor_id == sensor_id)
+
+    stmt = stmt.order_by(Reading.ts.asc())
+
+    # Filter in Python to ensure consistent handling of JSON boolean values
+    # across different database backends (SQLite vs Postgres).
+    all_readings = db.execute(stmt).scalars().all()
+    return [r for r in all_readings if r.metrics.get("training") is True]

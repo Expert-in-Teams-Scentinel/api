@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     api_key: str = Field(
         default="", description="API key required for protected endpoints"
     )
+    superuser_api_key: str = Field(
+        default="", description="API key for superuser access to protected endpoints"
+    )
 
     # Database
     postgres_user: str = Field(default="scentinel", description="Database user")
@@ -39,8 +42,10 @@ class Settings(BaseSettings):
     postgres_db: str = Field(default="scentinel_db", description="Database name")
 
     # Supabase
-    supabase_url: str = Field(default="", description="Supabase project URL")
-    supabase_key: str = Field(default="", description="Supabase API key")
+    supabase_project_ref: str = Field(
+        default="", description="Supabase project reference ID"
+    )
+    supabase_password: str = Field(default="", description="Supabase database password")
 
     @property
     def database_url(self) -> str:
@@ -49,6 +54,14 @@ class Settings(BaseSettings):
         if database_url_env:
             return database_url_env
         return f"postgresql://{self.postgres_user}:{self.postgres_password}@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+
+    @property
+    def supabase_database_url(self) -> str:
+        """Construct Supabase PostgreSQL connection string."""
+        if not self.supabase_project_ref or not self.supabase_password:
+            return ""
+
+        return f"postgresql://postgres:{self.supabase_password}@db.{self.supabase_project_ref}.supabase.co:5432/postgres"
 
     def get_cors_origins_list(self) -> list[str]:
         """Parse CORS origins from comma-separated string."""

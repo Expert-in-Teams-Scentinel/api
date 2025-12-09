@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
-from src.db import engine, get_db
+from src.db import engine, get_db, get_supabase_db
 from src.main import app
 from src.models import Base
 
@@ -50,6 +50,7 @@ def client():
     app.router.lifespan_context = empty_lifespan
     # Override DB dependency
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_supabase_db] = override_get_db
     # Must match API key in pytest.ini
     with TestClient(app, headers={"X-API-KEY": "testkey"}) as test_client:
         yield test_client

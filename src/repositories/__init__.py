@@ -1,3 +1,4 @@
+from .incident_repository import bulk_create_incidents, create_incident
 from .reading_repository import (
     bulk_create_readings,
     create_reading,
@@ -5,6 +6,7 @@ from .reading_repository import (
     get_rolling_averages,
     list_readings_paginated,
     list_readings_since,
+    list_training_readings,
 )
 from .room_repository import create_room, get_all_rooms, get_room
 from .sensor_repository import create_sensor, get_all_sensors, get_sensor
@@ -22,4 +24,7 @@ __all__ = [
     "create_room",
     "get_room",
     "get_all_rooms",
+    "create_incident",
+    "bulk_create_incidents",
+    "list_training_readings",
 ]
