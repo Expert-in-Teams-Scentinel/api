@@ -127,7 +127,7 @@ def list_readings(
     ),
     sensor_id: Optional[int] = Query(None, description="Filter by sensor ID"),
     limit: int = Query(
-        100, ge=1, le=1000000, description="Maximum number of results to return"
+        100, ge=1, description="Maximum number of results to return"
     ),
     offset: int = Query(0, ge=0, description="Number of results to skip"),
     order: str = Query(
