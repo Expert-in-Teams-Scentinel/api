@@ -584,3 +584,106 @@ def test_get_latest_readings(client, sample_enose_sensor):
     )
     assert sensor_latest is not None
     assert sensor_latest["latest_reading"]["metrics"]["val"] == 2
+
+
+def test_get_readings_count(client, sample_enose_sensor):
+    """Test getting total count of all readings."""
+    # Get initial count
+    response = client.get("/api/v2/readings/count")
+    assert response.status_code == 200
+    initial_data = response.json()
+    assert "total" in initial_data
+    initial_count = initial_data["total"]
+
+    # Ingest some readings
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:00:00Z",
+            "metrics": {"val": 1},
+        },
+    )
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:01:00Z",
+            "metrics": {"val": 2},
+        },
+    )
+
+    # Verify count increased by 2
+    response = client.get("/api/v2/readings/count")
+    assert response.status_code == 200
+    data = response.json()
+    assert "total" in data
+    assert data["total"] == initial_count + 2
+
+
+def test_list_readings_with_action(client, sample_enose_sensor):
+    """Test listing readings that have action different from 'no_action'."""
+    # Ingest readings with different action values
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:00:00Z",
+            "metrics": {"val": 1, "action": "no_action"},
+        },
+    )
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:01:00Z",
+            "metrics": {"val": 2, "action": 1},
+        },
+    )
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:02:00Z",
+            "metrics": {"val": 3, "action": 0},
+        },
+    )
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:03:00Z",
+            "metrics": {"val": 4, "action": 2},
+        },
+    )
+    client.post(
+        "/api/v2/readings",
+        json={
+            "sensor_id": sample_enose_sensor.id,
+            "ts": "2025-10-22T10:04:00Z",
+            "metrics": {"val": 5},  # no action field
+        },
+    )
+
+    # Get readings with action (should exclude "no_action" and None)
+    response = client.get("/api/v2/readings/with-action")
+    assert response.status_code == 200
+    data = response.json()
+    
+    assert "data" in data
+    assert "total" in data
+    
+    # Should include readings with action 0, 1, 2 (numeric actions)
+    # Should exclude "no_action" and readings without action field
+    action_readings = [r for r in data["data"] if r["sensor_id"] == sample_enose_sensor.id]
+    
+    # Filter to only the readings we just created (by checking metrics)
+    test_readings = [r for r in action_readings if "val" in r["metrics"]]
+    
+    # We should have 3 readings: action 0, 1, and 2
+    assert len([r for r in test_readings if r["metrics"].get("action") not in ["no_action", None]]) >= 3
+    
+    # Verify no "no_action" readings are included
+    for reading in test_readings:
+        assert reading["metrics"].get("action") != "no_action"
+        assert reading["metrics"].get("action") is not None

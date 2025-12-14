@@ -13,7 +13,9 @@ from ...repositories import (
     create_reading,
     get_latest_reading_per_sensor,
     get_rolling_averages,
+    get_total_readings_count,
     list_readings_paginated,
+    list_readings_with_action,
     list_training_readings,
 )
 from ...schemas import (
@@ -197,3 +199,50 @@ def get_metric_averages(
     )
 
     return [RollingAverageResponse(**r) for r in results]
+
+
+@router.get("/count", response_model=dict)
+def get_readings_count(
+    db: Session = Depends(get_db),
+) -> dict:
+    """Get the total count of all readings in the database."""
+    total = get_total_readings_count(db=db)
+    return {"total": total}
+
+
+@router.get("/with-action", response_model=PaginatedReadingsResponse)
+def list_readings_with_action_endpoint(
+    since: Optional[datetime] = Query(
+        None, description="timestamp start of range (inclusive)"
+    ),
+    until: Optional[datetime] = Query(
+        None, description="timestamp end of range (exclusive)"
+    ),
+    sensor_id: Optional[int] = Query(None, description="Filter by sensor ID"),
+    limit: int = Query(
+        100, ge=1, description="Maximum number of results to return"
+    ),
+    offset: int = Query(0, ge=0, description="Number of results to skip"),
+    order: str = Query(
+        "asc", pattern="^(asc|desc)$", description="Sort order by timestamp"
+    ),
+    db: Session = Depends(get_db),
+) -> PaginatedReadingsResponse:
+    """List readings where action is not 'no_action'. Filters out readings with no action."""
+    readings, total = list_readings_with_action(
+        db=db,
+        since_ts=since,
+        until_ts=until,
+        sensor_id=sensor_id,
+        limit=limit,
+        offset=offset,
+        order=order,
+    )
+
+    return PaginatedReadingsResponse(
+        data=[ReadingResponse.model_validate(r) for r in readings],
+        total=total,
+        limit=limit,
+        offset=offset,
+        has_more=(offset + len(readings)) < total,
+    )

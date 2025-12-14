@@ -235,3 +235,52 @@ def list_training_readings(
     # across different database backends (SQLite vs Postgres).
     all_readings = db.execute(stmt).scalars().all()
     return [r for r in all_readings if r.metrics.get("training") is True]
+
+
+def get_total_readings_count(db: Session) -> int:
+    """Get the total count of all readings in the database."""
+    stmt = select(func.count()).select_from(Reading)
+    return db.execute(stmt).scalar_one()
+
+
+def list_readings_with_action(
+    db: Session,
+    since_ts: Optional[datetime] = None,
+    until_ts: Optional[datetime] = None,
+    sensor_id: Optional[int] = None,
+    limit: int = 100,
+    offset: int = 0,
+    order: str = "asc",
+) -> tuple[list[Reading], int]:
+    """List readings where action is not 'no_action'. Returns (readings, total_count)."""
+    stmt = select(Reading)
+
+    if since_ts:
+        stmt = stmt.where(Reading.ts >= since_ts)
+    if until_ts:
+        stmt = stmt.where(Reading.ts < until_ts)
+    if sensor_id is not None:
+        stmt = stmt.where(Reading.sensor_id == sensor_id)
+
+    # Get all readings that match the filters (before action filtering)
+    all_readings = db.execute(stmt).scalars().all()
+    
+    # Filter in Python to handle JSON field filtering across different databases
+    # and to handle both string "no_action" and numeric action values
+    filtered_readings = [
+        r for r in all_readings 
+        if r.metrics.get("action") not in ["no_action", None]
+    ]
+    
+    total = len(filtered_readings)
+
+    # Apply ordering
+    if order.lower() == "desc":
+        filtered_readings.sort(key=lambda r: r.ts, reverse=True)
+    else:
+        filtered_readings.sort(key=lambda r: r.ts)
+
+    # Apply pagination
+    paginated_readings = filtered_readings[offset:offset + limit]
+    
+    return paginated_readings, total

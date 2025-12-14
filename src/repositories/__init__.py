@@ -4,8 +4,10 @@ from .reading_repository import (
     create_reading,
     get_latest_reading_per_sensor,
     get_rolling_averages,
+    get_total_readings_count,
     list_readings_paginated,
     list_readings_since,
+    list_readings_with_action,
     list_training_readings,
 )
 from .room_repository import create_room, get_all_rooms, get_room
@@ -20,7 +22,9 @@ __all__ = [
     "list_readings_since",
     "get_latest_reading_per_sensor",
     "get_rolling_averages",
+    "get_total_readings_count",
     "list_readings_paginated",
+    "list_readings_with_action",
     "create_room",
     "get_room",
     "get_all_rooms",
