@@ -49,6 +49,18 @@ def ingest_reading(
         metrics=reading_data.metrics,
     )
 
+    if reading_data.metrics.get("sgp30_tvoc_ppb", 0) > 50000 and reading_data.metrics.get("sgp30_co2eq_ppm", 0) > 30000:
+        try:
+            create_incident(
+                db=supabase_db,
+                triggered_at=reading_data.ts,
+                status="triggered",
+                room_id="3462e455-1f3d-4cee-bedb-9771cacf7b32",
+            )
+        except Exception as e:
+            logger.error(f"Prediction failed: {e}")
+
+    
     # Predict and create incident if not training data
     if not reading_data.metrics.get("training"):
         try:
