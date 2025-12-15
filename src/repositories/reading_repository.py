@@ -284,3 +284,15 @@ def list_readings_with_action(
     paginated_readings = filtered_readings[offset:offset + limit]
     
     return paginated_readings, total
+
+
+def list_readings_greater_than_id(db: Session, reading_id: int) -> list[Reading]:
+    """List all readings with ID greater than the specified reading_id."""
+    stmt = select(Reading).where(Reading.id > reading_id).order_by(Reading.id.asc())
+    return list(db.execute(stmt).scalars().all())
+
+
+def list_readings_by_sensor(db: Session, sensor_id: int) -> list[Reading]:
+    """List all readings for a specific sensor."""
+    stmt = select(Reading).where(Reading.sensor_id == sensor_id).order_by(Reading.ts.asc())
+    return list(db.execute(stmt).scalars().all())

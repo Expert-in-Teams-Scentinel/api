@@ -10,6 +10,8 @@ from ...repositories import (
     bulk_create_readings,
     create_incident,
     create_reading,
+    list_readings_by_sensor,
+    list_readings_greater_than_id,
     list_readings_since,
 )
 from ...schemas import (
@@ -106,4 +108,24 @@ def list_readings(
 ) -> list[ReadingResponse]:
     """List readings, optionally filtered by timestamp and/or sensor."""
     readings = list_readings_since(db, since_ts=since or "", sensor_id=sensor_id)
+    return [ReadingResponse.model_validate(r) for r in readings]
+
+
+@router.get("/after/{reading_id}", response_model=list[ReadingResponse])
+def get_readings_after_id(
+    reading_id: int,
+    db: Session = Depends(get_db),
+) -> list[ReadingResponse]:
+    """Get all readings with ID greater than the specified reading_id."""
+    readings = list_readings_greater_than_id(db, reading_id)
+    return [ReadingResponse.model_validate(r) for r in readings]
+
+
+@router.get("/sensor/{sensor_id}", response_model=list[ReadingResponse])
+def get_readings_by_sensor(
+    sensor_id: int,
+    db: Session = Depends(get_db),
+) -> list[ReadingResponse]:
+    """Get all readings for a specific sensor."""
+    readings = list_readings_by_sensor(db, sensor_id)
     return [ReadingResponse.model_validate(r) for r in readings]

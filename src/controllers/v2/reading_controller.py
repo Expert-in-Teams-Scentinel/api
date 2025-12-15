@@ -14,6 +14,8 @@ from ...repositories import (
     get_latest_reading_per_sensor,
     get_rolling_averages,
     get_total_readings_count,
+    list_readings_by_sensor,
+    list_readings_greater_than_id,
     list_readings_paginated,
     list_readings_with_action,
     list_training_readings,
@@ -246,3 +248,23 @@ def list_readings_with_action_endpoint(
         offset=offset,
         has_more=(offset + len(readings)) < total,
     )
+
+
+@router.get("/after/{reading_id}", response_model=list[ReadingResponse])
+def get_readings_after_id(
+    reading_id: int,
+    db: Session = Depends(get_db),
+) -> list[ReadingResponse]:
+    """Get all readings with ID greater than the specified reading_id."""
+    readings = list_readings_greater_than_id(db, reading_id)
+    return [ReadingResponse.model_validate(r) for r in readings]
+
+
+@router.get("/sensor/{sensor_id}", response_model=list[ReadingResponse])
+def get_readings_by_sensor(
+    sensor_id: int,
+    db: Session = Depends(get_db),
+) -> list[ReadingResponse]:
+    """Get all readings for a specific sensor."""
+    readings = list_readings_by_sensor(db, sensor_id)
+    return [ReadingResponse.model_validate(r) for r in readings]
