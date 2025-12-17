@@ -1,0 +1,12 @@
+{
+  "model_order": [
+    "random_forest",
+    "gradient_boosting",
+    "logistic_regression"
+  ],
+  "weights": {
+    "random_forest": 0.3743557845099416,
+    "gradient_boosting": 0.3709973274319029,
+    "logistic_regression": 0.25464688805815544
+  }
+}
