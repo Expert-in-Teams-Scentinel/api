@@ -1,6 +1,20 @@
+from typing import TYPE_CHECKING
+
+from sqlalchemy import JSON, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from .base import Base
-from .reading_base import ReadingBase
+
+if TYPE_CHECKING:
+    from .sensor import Sensor
 
 
-class Reading(Base, ReadingBase):
+class Reading(Base):
     __tablename__ = "readings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sensor_id: Mapped[int] = mapped_column(ForeignKey("sensors.id"), nullable=False)
+    ts: Mapped[str] = mapped_column(String(50), nullable=False)  # ISO 8601 timestamp
+    metrics: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+    sensor: Mapped["Sensor"] = relationship("Sensor")
