@@ -1,0 +1,90 @@
+{
+  "generated_at": "2025-12-19T10:10:27.937906Z",
+  "preprocessing": {
+    "temporal_label_expansion": {
+      "pre_minutes": 2,
+      "post_minutes": 20
+    },
+    "no_action_ratio": 10
+  },
+  "features": {
+    "count": 21,
+    "names": [
+      "adc_gpio",
+      "adc_gpio25",
+      "adc_gpio32",
+      "adc_gpio33",
+      "adc_gpio34",
+      "adc_gpio35",
+      "bme_gas_kohm",
+      "bme_hum_pct",
+      "bme_press_kpa",
+      "bme_temp_c",
+      "gm_co",
+      "gm_etoh",
+      "gm_no2",
+      "gm_voc",
+      "humidity",
+      "sgp30_co2eq_ppm",
+      "sgp30_tvoc_ppb",
+      "spg30_co2eq_ppm",
+      "spg30_tvoc_ppb",
+      "temperature",
+      "training"
+    ]
+  },
+  "stage_1_event_detection": {
+    "labels": {
+      "no_action": 69770,
+      "event": 6977
+    },
+    "models": {
+      "random_forest": {
+        "accuracy": 0.9966123778501629,
+        "macro_f1": 0.9897823860727086,
+        "score": 0.9931973819614357,
+        "weight": 0.38926220295021
+      },
+      "gradient_boosting": {
+        "accuracy": 0.9708794788273616,
+        "macro_f1": 0.901923044184523,
+        "score": 0.9364012615059423,
+        "weight": 0.3670021936418193
+      },
+      "logistic_regression": {
+        "accuracy": 0.6893159609120522,
+        "macro_f1": 0.5544604004242732,
+        "score": 0.6218881806681626,
+        "weight": 0.24373560340797062
+      }
+    }
+  },
+  "stage_2_event_classification": {
+    "labels": {
+      "pee": 3010,
+      "pee_plus_poop": 1755,
+      "poop": 1069,
+      "pee_fart": 1143
+    },
+    "models": {
+      "random_forest": {
+        "accuracy": 0.9978510028653295,
+        "macro_f1": 0.99716995279722,
+        "score": 0.9975104778312747,
+        "weight": 0.3603793350680772
+      },
+      "gradient_boosting": {
+        "accuracy": 0.9978510028653295,
+        "macro_f1": 0.9971634037564471,
+        "score": 0.9975072033108883,
+        "weight": 0.3603781520534565
+      },
+      "logistic_regression": {
+        "accuracy": 0.7793696275071633,
+        "macro_f1": 0.7664866708268465,
+        "score": 0.7729281491670049,
+        "weight": 0.2792425128784663
+      }
+    }
+  }
+}
